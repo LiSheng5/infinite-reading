@@ -286,6 +286,9 @@ import { APP_VERSION } from './version.ts';
         provider: 'minimax-video', baseUrl: '', apiKey: '', model: '',
         duration: 5, resolution: '768P', ratio: '16:9', extraParams: '',
       },
+      // 语音输入（可选）：填了地址 + 模型名才走接口转写（OpenAI 兼容 /audio/transcriptions），
+      // 留空 = 用浏览器自带识别（Chrome / Edge）。密钥与对话模型分开填：识别服务常常是另一家。
+      voice: { baseUrl: '', apiKey: '', model: '' },
       // 用户画像开关默认全关，按模式单独开（'choice' / 'chat'；原「扮演」'rp' 已并入聊天）
       userProfile: { enabled: { choice: false, chat: false }, scope: 'global' },
       // 界面布局：auto = 宽 ≥ 900px 双栏，否则堆叠；immersive 只能由用户进入
@@ -544,6 +547,17 @@ import { APP_VERSION } from './version.ts';
         out.setupSeen = !!raw.setupSeen;
       },
     },
+    // 语音输入：补默认空串（老档没有这一节）。地址 / 密钥 / 模型都是纯字符串，超长截断即可
+    {
+      since: 'v0.15.0',
+      what: '语音输入 voice：接口地址 / API Key / 模型名补默认空串（留空 = 用浏览器自带识别）',
+      when: () => true,
+      apply: ({ raw, out }) => {
+        const v = (raw.voice && typeof raw.voice === 'object') ? raw.voice : {};
+        const str = (x: any, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
+        out.voice = { baseUrl: str(v.baseUrl, 300), apiKey: str(v.apiKey, 300), model: str(v.model, 120) };
+      },
+    },
   ];
 
   // 任意旧设置 → 当前形状（幂等）：逐条执行 SETTINGS_STEPS
@@ -602,6 +616,8 @@ import { APP_VERSION } from './version.ts';
       lastBg: null,
       lastSceneSummary: '',
       pendingVideos: [],                       // 已提交、未出结果的生视频任务
+      pinned: opts.pinned === true,            // 书架 / 侧边栏置顶（不在 updatedAt 里体现）
+      pinnedAt: opts.pinned === true ? (+opts.pinnedAt || now) : 0,
     };
   }
 
@@ -656,6 +672,16 @@ import { APP_VERSION } from './version.ts';
         c.out.pendingVideos = Array.isArray(c.raw.pendingVideos)
           ? c.raw.pendingVideos.filter(x => x && x.taskId)
           : [];
+      },
+    },
+    // 书架置顶：存档字段（备份 / 换设备后置顶仍在）；缺省不置顶，取消置顶归零
+    {
+      since: 'v0.15.0',
+      what: '置顶 pinned / pinnedAt（缺省不置顶）',
+      when: () => true,
+      apply: (c) => {
+        c.out.pinned = c.raw.pinned === true;
+        c.out.pinnedAt = c.out.pinned ? (+c.raw.pinnedAt || c.out.updatedAt || 0) : 0;
       },
     },
     {
@@ -917,6 +943,9 @@ import { APP_VERSION } from './version.ts';
       turn: +story.turn || 0,
       titleAuto: story.titleAuto === true,
       snippet: storySnippet(story),   // 每次重算（切兄弟 / 重试后会变，不缓存）
+      // 置顶随档写进索引：书架 / 侧边栏只读索引就能排出「置顶」分组
+      pinned: story.pinned === true,
+      pinnedAt: story.pinned === true ? (+story.pinnedAt || story.updatedAt || 0) : 0,
       // 模型库里「几个对话在用这个模型」只读索引，不再把全部故事反序列化一遍
       profileId: (story.prefs && typeof story.prefs.profileId === 'string') ? story.prefs.profileId : '',
     });
@@ -935,6 +964,26 @@ import { APP_VERSION } from './version.ts';
     }
     return migrateStory(raw);
   }
+  /* 置顶 / 取消置顶：只改「置顶」两列，不动 updatedAt。
+   * 为什么不走 saveStory：saveStory 会把 updatedAt 推到 now，置顶一条今天的旧对话会把它
+   * 顺手顶到分组最前面——那是「最近活跃」的口径，不该被置顶动作改写。
+   * 存档与索引一起写：存档里记一份（备份 / 换设备后置顶还在），索引里记一份（列表只读索引）。 */
+  function setPinned(id, pinned) {
+    if (!id) return false;
+    const st = loadStory(id);
+    if (!st) return false;
+    st.pinned = !!pinned;
+    st.pinnedAt = st.pinned ? Date.now() : 0;
+    const ok = writeStoryRaw(id, serializeStory(st));
+    if (!ok) return false;
+    // 索引条目不整条重写（snippet / turn 等由 saveStory 维护），只补这两列
+    const idx = listIndex().map(x => (x && x.id === id)
+      ? Object.assign({}, x, { pinned: st.pinned, pinnedAt: st.pinnedAt })
+      : x);
+    writeKV(KEYS.index, idx);
+    return true;
+  }
+
   function deleteStory(id) {
     if (!id) return;
     const raw = readStoryRaw(id);
@@ -1003,7 +1052,7 @@ import { APP_VERSION } from './version.ts';
       }
       const complete = it.mode != null && it.turn != null
         && typeof it.titleAuto === 'boolean' && it.snippet != null
-        && typeof it.profileId === 'string';
+        && typeof it.profileId === 'string' && typeof it.pinned === 'boolean';
       if (complete) { out.push(it); continue; }
       const st = loadStory(it.id);
       if (!st) {
@@ -1021,6 +1070,8 @@ import { APP_VERSION } from './version.ts';
         titleAuto: st.titleAuto === true,
         snippet: storySnippet(st),
         profileId: (st.prefs && typeof st.prefs.profileId === 'string') ? st.prefs.profileId : '',
+        pinned: st.pinned === true,
+        pinnedAt: st.pinned === true ? (+st.pinnedAt || st.updatedAt || 0) : 0,
       }));
     }
     if (changed) writeKV(KEYS.index, out);
@@ -1225,7 +1276,7 @@ import { APP_VERSION } from './version.ts';
       newStory,
       loadSettings, saveSettings,
       listStories, loadStory, saveStory, deleteStory, storyThumb, safeThumb,
-      listIndex, storySnippet, ensureIndexComplete,
+      listIndex, storySnippet, ensureIndexComplete, setPinned,
       loadUserProfile, saveUserProfile,
       getCurrentId, setCurrentId, loadCurrent,
       clearAll,

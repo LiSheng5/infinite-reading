@@ -22,8 +22,9 @@ const IMAGE_EXT: Record<string, string> = {
   'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg',
 };
 
-// 带 apiKey 的六组模型配置：导出剥 Key、导入补回本机 Key 都按这份清单走
-const KEY_ROLES = ['chat', 'painter', 'scribe', 'draft', 'image', 'video'];
+// 带 apiKey 的模型配置（含语音识别）：导出剥 Key、导入补回本机 Key 都按这份清单走。
+// 新增一组带 Key 的配置就补进这里——漏一组 = 备份包里躺着一把明文 Key。
+const KEY_ROLES = ['chat', 'painter', 'scribe', 'draft', 'image', 'video', 'voice'];
 
 // 导出包：默认剥掉 API Key（备份文件常被放进网盘，带 Key 等于把钱包一起备份）
 // 模型库 profiles[] 同样走这把刀（默认不带 Key 的语义不变，只是覆盖新增的 profiles）

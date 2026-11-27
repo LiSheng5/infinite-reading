@@ -169,3 +169,109 @@ mark {
 #screen-shelf.dragover .shelf-empty, #screen-shelf.dragover .shelf-list, #screen-shelf.dragover .shelf-results {
   outline: 1px solid var(--accent); outline-offset: 6px; border-radius: 2px;
 }
+
+/* ==================== 阅读页侧边栏（对话抽屉） ====================
+ * 书架那套列表搬进阅读页左侧：同一份索引、同一套分组与搜索，行 / 分组头 / 命中行
+ * 直接复用上面的 shelf-* 规则，这里只把尺寸收紧到一栏（宽 304px）并给浮层定位。
+ * 抽屉是浮层（absolute），不参与 .game-layout 的 flex 骨架——拆合、双栏 / 堆叠 / 沉浸
+ * 都不用改布局。窄屏（<=900px）才铺遮罩，宽屏点正文也能收起（行为在 Sidebar.svelte）。
+ * 开合状态只记在本次会话，启动永远是收起的干净阅读面（src/app/sidebar.js）。 */
+
+#side-drawer { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+
+.side-scrim {
+  position: absolute; inset: 0;
+  display: none;
+  background: var(--scrim-soft);
+  pointer-events: auto;
+}
+@media (max-width: 900px) { .side-scrim.open { display: block; } }
+
+.side-panel {
+  position: absolute; top: 44px; bottom: 0; left: 0;   /* 44px = 顶栏高度（css/read.css 的 .hud） */
+  display: flex; flex-direction: column;
+  width: min(304px, 86vw);
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+  transform: translateX(-101%);
+  transition: transform var(--m-t-shift-base) var(--ease-out);
+  pointer-events: auto;
+}
+.side-panel.open { transform: none; }
+
+.side-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 10px 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.side-search { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
+.side-search-ic {
+  position: absolute; left: 10px;
+  width: 15px; height: 15px;
+  color: var(--ink-faint); pointer-events: none;
+}
+.side-search-input {
+  width: 100%; height: 36px;
+  padding: 0 34px 0 32px;
+  font-family: var(--font-ui); font-size: var(--fs-field); color: var(--ink);
+  background: var(--field-bg);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-shadow: var(--field-inset);
+}
+.side-search-input::placeholder { color: var(--ink-faint); }
+.side-search-input:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: var(--field-inset), 0 0 0 3px var(--accent-soft);
+}
+.side-search-clear {
+  position: absolute; right: 3px;
+  width: 30px; height: 30px; min-width: 30px; padding: 0;
+}
+
+.side-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 10px; }
+.side-list, .side-results { display: flex; flex-direction: column; }
+
+/* 分组头沿用书架（吸顶 + 毛玻璃），只是更小一号 */
+.side-body .shelf-group-head {
+  padding: 10px 6px 6px;
+  font-size: 11.5px; letter-spacing: .1em;
+  background: var(--bg-glass);
+}
+
+/* 行：窄栏里缩略图 34px、标题一行、次行一行，「⋯」更小 */
+.side-body .shelf-row { gap: 10px; padding: 9px 6px 9px 8px; }
+.side-body .shelf-row-thumb { flex: 0 0 34px; width: 34px; height: 34px; font-size: 15px; }
+.side-body .shelf-row-title { font-size: 14px; line-height: 1.45; }
+.side-body .shelf-row-meta { font-size: 11.5px; margin-top: 1px; }
+.side-body .shelf-row-more { width: 28px; height: 28px; font-size: 15px; }
+
+/* 命中行：标题 + 次行 + 至多两条片段（片段压到两行以内，窄栏别撑开） */
+.side-body .shelf-hit { padding: 9px 6px 9px 9px; }
+.side-body .shelf-hit-title { font-size: 14px; line-height: 1.45; }
+.side-body .shelf-hit-meta { font-size: 11.5px; margin-top: 2px; }
+.side-body .shelf-hit-snippet {
+  font-size: 12px; line-height: 1.6; margin-top: 4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.side-note {
+  margin: 18px 8px;
+  font-family: var(--font-ui); font-size: 12.5px; line-height: 1.7;
+  color: var(--ink-faint); text-align: center;
+}
+
+.side-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.side-foot .ui-btn { flex: 1 1 auto; justify-content: center; }
+
+/* 抽屉里的分组头是吸顶的（z-index 5）：行菜单要盖过「下一组的头」才点得到。
+   书架页那条 .shelf-row:has(.row-menu){z-index:1} 是「别盖住分组头」的口径，
+   在这里反过来——菜单打开时抽屉的行必须压过吸顶头，否则菜单弹出来、点不到。 */
+.side-body .shelf-row:has(.row-menu), .side-body .shelf-hit:has(.row-menu) { z-index: 6; }
+
+/* 顶栏「书架」按钮的展开态：抽屉开着时按钮常亮（与 aria-expanded 同源） */
+#btn-hud-shelf.is-on { color: var(--ink); background: var(--accent-soft); }

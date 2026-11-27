@@ -19,7 +19,7 @@
 ```
 src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
   → 其余 src/app/*.js（只声明函数，不执行 DOM 操作）
-  → src/screens/*（7 屏挂载：首页 / 设置 / 本对话设置 / 书架 / 阅读页 / 分支页 / 弹窗）
+  → src/screens/*（8 个挂载点：首页 / 设置 / 本对话设置 / 书架 / 阅读页 / 阅读页侧边栏 / 分支页 / 弹窗）
   → src/app/main.js（组合根：安装弹窗外壳 + 绑定事件 + boot）
   → src/pwa.js（Service Worker 注册，file:// 自动跳过）
 ```
@@ -49,12 +49,13 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | `src/core/writeBack.ts` | 异步写回契约（**纯逻辑**）：发起时快照目标、写回前过闸——断言式 / 闸门式 / 归位式三种形态，换档或关档后的回包不串写到新档 | `WriteBack.isSameStory` / `assertStory` / `writeBackIfSameStory` / `writeBackIfSameJob` / `writeBackToStory` |
 | `src/core/motion.ts` | 动效声明的纯逻辑端：rich 单档政策 `TIERS`、`ANIMATIONS` 逐动画与 `TRANSITIONS` 逐过渡的单值声明表（系统「减少动态效果」是 JS 侧的静默例外，不属档位） | `TIERS` `ANIMATIONS` `TRANSITIONS` |
 | `src/core/titles.ts` | 自动标题（**纯逻辑**）：触发判定、给小模型的 prompt、输出清洗、本地兜底 | `needsTitle`、`buildPrompt`、`sanitize`、`fallback`、`applyTitle` |
-| `src/core/search.ts` | 全文搜索（**纯逻辑**）：标题 + 全部分支节点的子串检索，片段带 `ranges`（**输出零 HTML**） | `buildDoc`、`query`、`createIndex`、`notifySave`、`drop` |
+| `src/core/search.ts` | 全文搜索（**纯逻辑**）：标题 + 全部分支节点的子串检索，片段带 `ranges`（**输出零 HTML**）；`segmentsOf` 把 ranges 拆成 `<mark>` 段，书架与侧边栏共用 | `buildDoc`、`query`、`segmentsOf`、`createIndex`、`notifySave`、`drop` |
+| `src/core/listGroups.ts` | 对话列表的分组与时间文案（**纯逻辑**）：置顶组在最前、其余按今天 / 昨天 / 过去 7 天 / 更早分档；书架页与阅读页侧边栏共用同一份口径 | `groupStories`、`timeBucket`、`relTime`、`GROUP_LABELS` |
 | `src/core/importText.ts` / `backupPack.ts` | 剧情文本导入解析 / 备份打包与还原的纯数据段（界面留在 `src/app/`） | `ImportText.*`、`BackupPack.*` |
 | `src/core/version.ts` | 版本号唯一读口（`__IR_VERSION__` 构建注入，Node 下降级 `dev`） | `APP_VERSION` |
 | `src/ui/*.svelte` + `src/ui/*.js` | 基础组件库（图标 / 按钮 / 字段 / 弹窗卡片 …）与 DOM 端动效、切屏、弹窗栈、视图过渡内核 | `Icon`、`Button`、`ModalCard`、`Nav.showScreen`、`openModal`、`runTransition` |
-| `src/screens/{home,settings,storyPrefs,shelf,read,branch,modal}` | 7 个屏幕的 Svelte 组件 + 各自的状态模块（`$state`）；每个目录的 `index.js` 只声明「容器 → 组件」，挂载三步（取容器 / `replaceChildren` / `data-impl="svelte"` + `mount`）共用 `src/screens/_mount.js` 的 `mountScreen` 一份；容器的 `hidden` 开关仍归界面层 | `HomeScreen.svelte`、`SettingsScreen.svelte`、`ReadScreen.svelte`、`mountScreen` |
-| `src/app/*.js`（25 个 + 组合根 `src/app/main.js`） | 界面行为层：事件绑定、回合编排、渲染推进、弹窗流程（见 §2.1） | `A.reg({...})` 注册，调用方 `A.xxx()` |
+| `src/screens/{home,settings,storyPrefs,shelf,read,sidebar,branch,modal}` | 7 屏 + 阅读页侧边栏的 Svelte 组件 + 各自的状态模块（`$state`）；每个目录的 `index.js` 只声明「容器 → 组件」，挂载三步（取容器 / `replaceChildren` / `data-impl="svelte"` + `mount`）共用 `src/screens/_mount.js` 的 `mountScreen` 一份；容器的 `hidden` 开关仍归界面层 | `HomeScreen.svelte`、`SettingsScreen.svelte`、`ReadScreen.svelte`、`mountScreen` |
+| `src/app/*.js`（26 个 + 组合根 `src/app/main.js`） | 界面行为层：事件绑定、回合编排、渲染推进、弹窗流程（见 §2.1） | `A.reg({...})` 注册，调用方 `A.xxx()` |
 | `src/main.js` / `sw.js` / `src/pwa.js` | 唯一入口 / Service Worker（构建期注入预缓存清单与缓存版本）/ PWA 注册 | `installShell()`、`install` / `fetch` |
 | `eval/*.js` / `tools/*.mjs` | 离线评测与构建 / 验收脚本（不改产品代码） | `eval/run.js`、`tools/sync-version.mjs` |
 | `sidecar/`（Node 进程，测试中） | 可选本地服务：调度器 / 邮件 / 支付网关；只绑 `127.0.0.1`，除 `/health` 与 SSE ticket 外都要 Bearer token | `server.mjs`、`scheduler.mjs`、`cron.mjs`、`email.mjs`、`payment.mjs`、`payment-policy.mjs` |
@@ -73,7 +74,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 
 ### 2.1 `src/app/*`：界面行为层与 `A` 注册表
 
-0.7.1 起把原 `js/app.js`（0.12.1 的单文件主逻辑）按功能节拆成 21 个模块（当时是经典脚本 IIFE）；阶段 6 起改为 **ES module + 模块内注册表**，行为、DOM、文案不变。此后又陆续补了 `connect` / `modelStatus` / `modelLists` / `readmodel` 等模块，**当前是 25 个模块 + 组合根 `main.js`**：
+0.7.1 起把原 `js/app.js`（0.12.1 的单文件主逻辑）按功能节拆成 21 个模块（当时是经典脚本 IIFE）；阶段 6 起改为 **ES module + 模块内注册表**，行为、DOM、文案不变。此后又陆续补了 `connect` / `modelStatus` / `modelLists` / `readmodel` 等模块，**当前是 26 个模块 + 组合根 `main.js`**：
 
 | 文件 | 职责（源「节」） | 代表函数 |
 |---|---|---|
@@ -82,7 +83,8 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | `src/app/modelLists.js` | `GET /models` 回填与模型名拼写提示 | `fetchModelList`、`refreshModelDatalists`、`noteModelList`、`checkModelSpelling` |
 | `src/app/modelStatus.js` | 测试连接（只读探测）、失焦自动测、设置页「模型」概览（状态点只有通过 / 失败 / 未测三种，warn 也画绿点） | `testConnection`、`autoTestSweep`、`renderModelOverview`、`describeRole` |
 | `src/app/library.js` | 原图（Blob）；存档点；开始页与开局入口；导入 / 导出 | `showShelf`、`startFromStart`、`doExport`、`storeOriginal` |
-| `src/app/shelf.js` | 书架页：会话列表 + 搜索 + 自动标题 + 行菜单 | `renderShelf`、`openStory`、`maybeAutoTitle`、`initShelf`、`openRowMenu` |
+| `src/app/shelf.js` | 书架页：会话列表 + 搜索 + 自动标题 + 行菜单 + 置顶 | `renderShelf`、`openStory`、`maybeAutoTitle`、`initShelf`、`openRowMenu`、`togglePin` |
+| `src/app/sidebar.js` | 阅读页侧边栏（对话抽屉）：开合、列表视图模型、搜索、键盘导航；与书架共用索引 / 分组 / 搜索 / 行菜单 | `toggleSidebar`、`openSidebar` / `closeSidebar`、`renderSidebar`、`openFromSidebar` |
 | `src/app/backup.js` | 本地存储与备份（数据安全） | `initStorageGuard`、`doBackupAll`、`handleImportFile`、`importZipFile` |
 | `src/app/importer.js` | 剧情文本导入 | `openImportText`、`runImportText`、`startFromImport` |
 | `src/app/cards.js` | 角色卡；用户画像（数据与导入） | `openCardEditor`、`importCardFile`、`applyProfileEntries` |
@@ -98,6 +100,8 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | `src/app/styleanchor.js` | 画风锚定 | `openAnchor`、`runAnchorBatch`、`anchorLock` |
 | `src/app/render.js` | 聊天记录视图模型推进、画面面板、进入 / 离开故事、灯箱 | `renderChat`、`renderStage`、`enterGame`、`closeLightbox` |
 | `src/app/readmodel.js` | 阅读页视图模型（聊天流 / 缩略条 / 选项托盘的推送数据） | `readChatModel`、`readThumbsModel` |
+| `src/app/composer.js` | 输入卡：发送（正文 + 待发送附件）、附件读入（图片缩边 / 文本读入）、模型胶囊与底部模型抽屉 | `bindComposer`、`submitInput`、`modelSheetView`、`pickStoryModel`、`refreshModelChip` |
+| `src/app/voice.js` | 语音输入：录音 / 浏览器识别两条路线、转写后自动发送、取消与状态条 | `bindVoice`、`toggleVoice`、`cancelVoice` |
 | `src/app/layout.js` | 布局状态：`#screen-game` 的 `data-layout`、字号 / 宽度 / 密度三档、舞台收起与沉浸模式 | `effectiveLayout`、`applyLayout`、`bindSplitter` |
 | `src/app/settings.js` | 设置表单读回、故事记忆面板、注入记忆、用户画像面板 | `syncSettingsToForm`、`applyFormToSettings`、`renderStoryPanels`、`saveWorldFromForm` |
 | `src/app/prefsui.js` | 设置分层界面：分组导航（桌面左导航 / 窄屏下钻）、模型库管理、本对话设置面板 | `initSettingsNav`、`renderModelProfiles`、`renderStoryPrefs`、`openStoryPrefs` |
@@ -186,7 +190,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | 键 | 内容 |
 |---|---|
 | `ir:settings` | 模型配置、界面开关等（出图时机 `trigger` 已下线，v0.11.0） |
-| `ir:story-index` | 书架索引：`{ id, title, updatedAt, thumb, mode, turn, titleAuto, snippet, profileId }`（`snippet` 每次 `saveStory` 重算；`profileId` 供模型库统计「几个对话在用这个模型」，只存引用 id；旧索引条目由 `Store.ensureIndexComplete` 幂等补齐） |
+| `ir:story-index` | 书架索引：`{ id, title, updatedAt, thumb, mode, turn, titleAuto, snippet, profileId, pinned, pinnedAt }`（`snippet` 每次 `saveStory` 重算；`profileId` 供模型库统计「几个对话在用这个模型」，只存引用 id；`pinned / pinnedAt` 是置顶，`Store.setPinned` 只改这两列、**不动 updatedAt**；旧索引条目由 `Store.ensureIndexComplete` 幂等补齐） |
 | `ir:current` | 上次打开的故事 id |
 | `ir:user-profile` | 跨故事的玩家画像条目 |
 
@@ -221,7 +225,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 
 **两层设置**：
 
-- **全局设置**（`settings`，跨所有对话）：`chat`（默认主模型）、`profiles[]`（模型库，每条 `{id, name, provider, baseUrl, apiKey, model, temperature, contextWindow, extraParams}`，形状沿用 `chat`；`chat` 本身视作 id `'default'`，不进数组）、`painter / scribe / draft`（子代理，本期仍全局）、`image`、`video`（生视频：`duration / resolution / ratio` 以设置面板控件为唯一来源，`extraParams` 只补其它键）、`stylePreset / styleCustom`（视觉设定卡之前的兜底画风与自定义画风）、`userProfile`、`ui`（`layout / splitRatio / imageCollapsed / choices` + `fontScale / width / density` 默认）、`showReasoning`、`toolsEnabled / noTools`、`sidecar`、备份时间戳。（`trigger`（出图时机）v0.11.0 起下线：`defaultSettings` 不再写它，`migrateSettings` 也不再迁移旧值（旧键随之丢弃）；`story.prefs` 不再收 `trigger`，`sanitizePrefs` 按未知键丢弃、导入旧包不报错。`chat.thinking`（思考档位）v0.13.0 起同样下线：`defaultSettings` 不再写它，旧档里的值原样带过、不读不删，厂商形参写进 `extraParams`。）
+- **全局设置**（`settings`，跨所有对话）：`chat`（默认主模型）、`profiles[]`（模型库，每条 `{id, name, provider, baseUrl, apiKey, model, temperature, contextWindow, extraParams}`，形状沿用 `chat`；`chat` 本身视作 id `'default'`，不进数组）、`painter / scribe / draft`（子代理，本期仍全局）、`image`、`video`（生视频：`duration / resolution / ratio` 以设置面板控件为唯一来源，`extraParams` 只补其它键）、`stylePreset / styleCustom`（视觉设定卡之前的兜底画风与自定义画风）、`userProfile`、`ui`（`layout / splitRatio / imageCollapsed / choices` + `fontScale / width / density` 默认）、`showReasoning`、`toolsEnabled / noTools`、`voice`（语音识别：`baseUrl / apiKey / model`，留空 = 浏览器自带识别）、`sidecar`、备份时间戳。（`trigger`（出图时机）v0.11.0 起下线：`defaultSettings` 不再写它，`migrateSettings` 也不再迁移旧值（旧键随之丢弃）；`story.prefs` 不再收 `trigger`，`sanitizePrefs` 按未知键丢弃、导入旧包不报错。`chat.thinking`（思考档位）v0.13.0 起同样下线：`defaultSettings` 不再写它，旧档里的值原样带过、不读不删，厂商形参写进 `extraParams`。）
 - **本对话设置**（`story.prefs`）：见 §4.2。解析顺序一律 `.effective(settings, story, key)`（本对话覆盖 → 全局默认）；`profileId` 找不到对应 profile 时回退默认并在面板提示「原对话使用的模型 X 在本机不存在」。
 
 **主模型请求配置**：所有发给主模型的请求（回合 / 重试 / 主动消息 / 工具重发）走 `.resolveChatCfg(settings, story)` → `{cfg, source, missing}`，**不再直接读 `settings.chat`**；依赖模型的派生量跟着有效配置走：`chatContextWindow()`（70% 压缩阈值 `Context.compressThreshold`）、`extraParams`、`noTools`（按 `baseUrl + model` 记忆，天然随配置走）。子代理（画师 / 书记员 / 起草）仍走 `resolveSub`（回落 `settings.chat`，本期不变）。回合提交在节点 `meta.model` 记模型名字符串（无密钥 / URL）。
@@ -245,6 +249,15 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 **布局算法分四段**：`buildKids`（children 表：防环 / 剔除自引用 / 补 parent 指针）→ `assignRows`（BFS 行号 + 唯一父指针 + `tracePath` 出的 root→head 路径）→ `packLanes`（泳道：主干 lane 0，支线按子树行区间贪心打包，`rangeMemo` / `forkQueue` 只在这一段内）→ `foldChains` + `geometryOf`（折叠与几何）。`layerTree` 只剩十来行装配：`buildKids` / `assignRows`（含 `tracePath`）/ `packLanes` 三段在 `eval/treelayout-test.js` 第 10 节各有纯函数单测（同一入参 → 同一出参、不改入参）；`foldChains` / `geometryOf` 不单独导出，折叠与几何经 `compute` 在第 1–5 节对账。改布局先跑该门禁，失败点能直接定位到段。
 
 **动效预算**（走令牌）：rich = 边按深度描边生长（封顶 ~600ms）+ 节点弹簧弹出（WAAPI，只动 `transform` / `opacity`，新节点「长出来」）+ **流光只挂 `pathEdgeD` 合成的一条 path** + head 呼吸 + 选中脉冲（循环动画恰好 3 条）；`data-paused` 全局暂停循环；>400 节点视口裁剪（只建可见行附近的 SVG 元素）。
+
+### 4.6 输入卡：语音 / 附件 / 模型切换
+
+输入区（`#composer-card`，`src/screens/read/ReadScreen.svelte` 出结构、`css/read.css` 出样式）收成一张圆角卡：正文 `#player-input` 在上，工具行在下（麦克风 / 做说导演 / 模型胶囊 / 附件 / 发送）。行为按 id 绑定，与其余静态区同一套约定。
+
+- **语音**（`src/app/voice.js` + `src/core/voice.ts`）：点一下开始、再点一下结束并**自动发送**。配了「语音输入」接口（OpenAI 兼容 `/audio/transcriptions`）就走 `MediaRecorder` 录音 → 整段上传转写；没配就退浏览器自带识别（Chrome / Edge 的 `SpeechRecognition`，边走边出字）。两条都没有时给出可操作的改法。识别结果先写进 `#player-input`、再走 `A.submitInput()`，与手动发送是同一条路（附件 / 忙碌判定 / 清空输入框都在那里）。
+- **附件**（`src/app/composer.js`）：一次最多三个，图片长边缩到 1280 的 JPEG，文本文件读前 40000 字。**只活在内存**：发送时经 `meta.attachments` 进回合，`Context.attachToLastUser` 把它们贴到「最后一条 user 消息」上——有图就变成多模态数组（`text` + `image_url`），只有文件就把正文拼在文字后面。存档 / 导出 / 分享里**只留文件名**（`log` 条目的 `attachments` 只记 `{kind,name}`），图片本体与文件正文一律不落盘；换故事时未发送的附件与说到一半的语音都会被清掉。
+- **模型切换**：模型胶囊显示的名字与真正发请求用的是同一个口径（`Prefs.resolveChatCfg`），点开是底部抽屉（`ModelSheet.svelte`，不在弹窗栈里，Esc / 点遮罩 / 选中都关）。选中只写 `story.prefs.profileId` + `profileLabel`（不透明引用 + 显示用标签，不含 Key / 地址），与本对话设置面板里的模型下拉是同一个字段；抽屉右上角的齿轮直接跳到全局设置的「模型库」块。
+- 语音识别的接口与模型存在 `settings.voice`（`{baseUrl, apiKey, model}`，留空 = 浏览器识别），在「辅助模型 → 语音输入」里配；迁移由 `SETTINGS_STEPS` 末尾那一步补默认空串。
 
 ## 5. 关键不变量（改动时别碰坏）
 
@@ -281,7 +294,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | **自动标题写回护栏** | `src/core/titles.ts`：`applyTitle(story, id, title, opts)`（`opts.force` = 手动重新生成，跳过 `titleAuto` 检查、由调用方先收掉它）；触发在 `src/app/round.js` / `src/app/turn.js` 的 `seal` 之后、编排在 `src/app/shelf.js`：`maybeAutoTitle` | 写回前核 `story.id` 一致且 `titleAuto` 仍为真（用户期间改过名就丢弃结果）；任务异步、不占 `busy`、不阻塞下一次发送；每个故事同时只允许一个标题任务；模型走 `resolveSub('scribe')`，书记员未启用 / 无 key / 无模型 → 直接本地兜底**不发网络请求**；失败静默不计次 |
 | **搜索输出零 HTML、高亮只走 ranges** | `src/core/search.ts`：`query`（片段 + ranges）；`src/screens/shelf/ShelfScreen.svelte`（`<mark>` + 文本插值） | 查询结果只有纯文本与 `[start,end]` 下标；UI 高亮不得拼 `innerHTML`（对抗内容如 `<script>` 原样保留为文本）。搜索文档遍历**全部分支节点**；内存索引不持久化，首次聚焦搜索框惰性构建（分批 ~5 个故事让出主线程），`saveStory` 防抖 ~800ms 增量重建该 id，`deleteStory` 同步移除 |
 | **助手回复只有一种纯文本口径** | `src/core/tree.ts`：`plainReply(raw, { trim })`；消费方 `src/core/titles.ts`（buildPrompt）、`src/core/treeLayout.ts`（`replyText`，标签与分支页面板预览共用）、`src/core/search.ts`（`buildDoc`）、`src/core/store.ts`（`storySnippet`） | 剧情模式的 `{"narration":"…"}` 与 chat 的纯文本在同一处拍平：坏 JSON / 无旁白字段一律当纯文本，中文键「旁白」兼容旧档；`trim` 只在标题提示词显式开启，摘要 / 标签按自己的用途再裁。全仓「`JSON.parse` + 取旁白」只允许 `tree.ts` 本体与两处特例（书记员压缩输入另要 `scene_change`、`context.ts` 零 import），`eval/reply-text-test.js` 有可执行检查 |
-| **书架只读索引** | `src/core/store.ts`：索引条目 `{ id, title, updatedAt, thumb, mode, turn, titleAuto, snippet, profileId }`、`ensureIndexComplete`；`src/app/shelf.js`：`renderShelf` | `renderShelf` 不再对每个故事 `loadStory`；`snippet` 每次 `saveStory` 重算（切兄弟 / 重试会变，不缓存）；旧索引条目由 `ensureIndexComplete` 按需补齐并整体回写一次（幂等）；空标题只显示兜底文案、**不回写存档** |
+| **书架只读索引** | `src/core/store.ts`：索引条目 `{ id, title, updatedAt, thumb, mode, turn, titleAuto, snippet, profileId, pinned, pinnedAt }`、`ensureIndexComplete`、`setPinned`；`src/app/shelf.js`：`renderShelf` | `renderShelf` 不再对每个故事 `loadStory`；`snippet` 每次 `saveStory` 重算（切兄弟 / 重试会变，不缓存）；旧索引条目由 `ensureIndexComplete` 按需补齐并整体回写一次（幂等）；空标题只显示兜底文案、**不回写存档** |
 | **故事与导出里绝不带密钥** | `src/core/prefs.ts`：`sanitizePrefs` / `stripSecrets` / `exportPrefs`；`src/core/store.ts`：`migrateStory` / `serializeStory` / `buildStoryPack` | 故事会被导出 / 分享 / 备份：`story.prefs` 只存 `profileId`（不透明引用）与 `profileLabel`（显示用）；导出包整包剥 `apiKey / key / token / baseUrl`（任意嵌套层级），`eval/prefs-test.js` 有可执行断言 |
 | **主模型配置走 `resolveChatCfg`** | `src/core/prefs.ts`：`resolveChatCfg`；`src/app/models.js`：`chatCfg` / `chatContextWindow`；`src/app/round.js`：`buildAssembleOpts`（组装选项的唯一口径） | 每对话可选自己的模型（profile），派生量（压缩阈值 / extraParams / noTools 键）必须跟着**有效**配置走；`profileId` 找不到 → 回退默认并提示，绝不硬失败 |
 | **工具集 = 全局可用性 ∩ `prefs.tools`** | `src/app/round.js`：`toolInjection()`（`Context.toolsForMode(...)` 之后内联 `.filter(t => !why[Prefs.toolCategory(t.function.name)])`，与界面 chip 共用同一判定）；`src/core/prefs.ts`：`toolCategory` | 对话里可单独关掉「下单 / 邮件 / …」，默认跟随全局；其它对话不受影响 |

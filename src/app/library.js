@@ -284,6 +284,7 @@ import { A, saveAll, toast } from './core.js';
     Nav.showScreen('shelf', () => {
       A.closeMenus();
       A.closeStoryPrefs();   // 离开对话就收起本对话设置面板（不残留上一个对话的值）
+      if (A.closeSidebar) A.closeSidebar();   // 阅读页的对话抽屉也不跟着走
       A.renderShelf();   // 会话列表（src/app/shelf.js）
     });
   }
@@ -300,6 +301,7 @@ import { A, saveAll, toast } from './core.js';
       A.closeMenus();
       A.closeWorkbench();
       A.closeStoryPrefs();
+      if (A.closeSidebar) A.closeSidebar();   // 回首页时抽屉一并收起（回来是干净的阅读面）
       // 有存档才出现「继续上次」，并带上最近那个故事的名字
       const recent = Store.listStories()[0];
       const label = recent && recent.title ? '《' + recent.title + '》' : '';

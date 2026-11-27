@@ -56,6 +56,8 @@ const GLOBAL_SETTINGS_IDS = [
   'fs-subs',
   // 模型概览（g-models 顶部六行）+ 各角色配置块的跳转锚点（概览点行 → 切组 / 展开 / 滚动）
   'model-overview', 'fs-chat', 'fs-painter', 'fs-scribe', 'fs-draft', 'fs-image', 'fs-video',
+  // 语音输入（输入卡麦克风用的识别接口；留空 = 浏览器自带识别）：块 + 三个控件
+  'fs-voice', 's-voice-base', 's-voice-model', 's-voice-key',
   'fs-sidecar', 'sidecar-state', 's-sidecar-port', 's-sidecar-token', 'btn-sidecar-probe',
   'fs-email', 's-email-enabled', 's-email-provider', 's-email-dailylimit', 's-email-from',
   's-email-resendkey', 's-email-allowlist', 'email-audit',

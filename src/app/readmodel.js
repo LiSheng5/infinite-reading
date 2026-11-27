@@ -43,6 +43,10 @@ import { A } from './core.js';
       kindTag: tag,
       text: e.text || '',
       reasoning: reasoning,
+      // 附件：log 里只存「叫什么、是图还是文件」（图片本体 / 文件正文不进存档），气泡里按名字列一行
+      attachments: (Array.isArray(e.attachments) ? e.attachments : [])
+        .filter(a => a && a.name)
+        .map(a => ({ kind: a.kind === 'image' ? 'image' : 'file', name: String(a.name) })),
       showRetry: showRetry,
       nav: nav,
       usage: e.type === 'narration' ? usageLabel(e.usage) : null,
@@ -75,7 +79,6 @@ import { A } from './core.js';
       text: e.type === 'tool' ? (e.summary || e.tool || '工具调用') : (e.text || ''),
     };
   }
-
   // 场景标记行（剧情模式）/ 内联图（chat，无舞台）两条分支
   function imageModel(e) {
     const inline = !!(S.story && S.story.mode === 'chat');

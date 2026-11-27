@@ -16,7 +16,7 @@
  *   6. 静态回归：弹窗外壳（头 / 身 / 脚 + 关闭）全站只有 ModalCard 一份，设置页复用，
  *      外壳不再是一个 Svelte 组件（modalHost 直接建 display:contents 层容器）；
  *   7. 静态回归：屏幕挂载外壳（取容器 → 清空 → data-impl → mount）只有
- *      src/screens/_mount.js 一份，7 个 index.js 只声明「容器 → 组件」，
+ *      src/screens/_mount.js 一份，8 个 index.js 只声明「容器 → 组件」，
  *      挂载 id 与 index.html 里的容器逐个对账；
  *   8. 静态回归：首页 ASCII 字符画只有 src/screens/home/art.js 一份——
  *      组件直接 import，index.html 的无 JS 兜底由构建期从同一个源注入。
@@ -308,7 +308,8 @@ async function main() {
     const dirs = fs.readdirSync(screensDir, { withFileTypes: true })
       .filter((e) => e.isDirectory() && fs.existsSync(path.join(screensDir, e.name, 'index.js')))
       .map((e) => e.name).sort();
-    eq(dirs.join(' '), 'branch home modal read settings shelf storyPrefs', '7 个屏幕都有 index.js 挂载壳');
+    // sidebar = 阅读页左侧的对话抽屉，挂在 #side-drawer（与阅读屏共用一屏，但是独立挂载点）
+    eq(dirs.join(' '), 'branch home modal read settings shelf sidebar storyPrefs', '8 个屏幕都有 index.js 挂载壳');
 
     const ids = [];
     for (const d of dirs) {
@@ -321,7 +322,7 @@ async function main() {
       for (const m of code.matchAll(/mountScreen\('([\w-]+)'/g)) ids.push(m[1]);
       for (const m of code.matchAll(/^\s*\['([\w-]+)', /gm)) ids.push(m[1]);   // 弹窗挂载表
     }
-    eq(ids.length, 17, '挂载点共 17 个（6 屏 + 11 个弹窗）');
+    eq(ids.length, 18, '挂载点共 18 个（6 屏 + 侧边栏 + 11 个弹窗）');
     eq(new Set(ids).size, ids.length, '挂载点没有重复 id');
     const html = read('index.html');
     const missing = ids.filter((id) => html.indexOf('id="' + id + '"') < 0);

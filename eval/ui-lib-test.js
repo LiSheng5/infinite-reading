@@ -2,7 +2,7 @@
  *
  * 1. src/ 下所有 .svelte 组件都能被 Svelte 5 编译（语法 / runes 用法门禁）；
  * 2. 图标逐字对账：Icon.svelte 每个分支的图形与 index.html 的 <symbol id="i-名字"> 完全一致
- *    （「图标本身保持不变」），名字集合一致且 27 个；
+ *    （「图标本身保持不变」），名字集合一致且 33 个；
  * 3. 安全红线：src/** 不得出现 {@html} 与 innerHTML——用户 / 模型产出一律 textContent 等价渲染；
  * 4. 组件样式只走令牌：Svelte <style> 里不得出现颜色字面量（与 tokens-test 双保险）。
  *
@@ -50,7 +50,7 @@ for (const m of iconSrc.matchAll(/^\{#if name === '([^']+)'\}(.*)$|^\{:else if n
   branches.set(name, content);
 }
 
-check('sprite 与 Icon.svelte 图标数一致（27 个）', sprite.size === 27 && branches.size === 27,
+check('sprite 与 Icon.svelte 图标数一致（33 个）', sprite.size === 33 && branches.size === 33,
   'sprite=' + sprite.size + ' Icon=' + branches.size);
 
 const nameMismatch = [];

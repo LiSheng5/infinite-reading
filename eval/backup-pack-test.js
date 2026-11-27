@@ -31,6 +31,8 @@ const SECRET = 'sidecar-SECRET-token-do-not-leak';
 const base = {
   chat: { apiKey: 'sk-chat', model: 'm' },
   profiles: [{ id: 'p1', apiKey: 'sk-profile' }],
+  // 语音识别是另一家服务、另一把 Key：同样在「默认剥 Key」的清单里
+  voice: { baseUrl: 'https://api.example.com/v1', apiKey: 'sk-voice', model: 'whisper-1' },
   sidecar: { port: 4319, token: SECRET },
 };
 const stories = [{ id: 's1', title: 't' }];
@@ -48,6 +50,8 @@ for (const withKeys of [false, true]) {
   else {
     eq(pack.settings.chat.apiKey, '', '默认剥掉 chat.apiKey');
     eq(pack.settings.profiles[0].apiKey, '', '默认剥掉 profiles[].apiKey');
+    eq(pack.settings.voice.apiKey, '', '默认剥掉 voice.apiKey');
+    eq(pack.settings.voice.model, 'whisper-1', 'voice 的模型名不是凭据，原样保留');
   }
 }
 
@@ -58,6 +62,7 @@ eq(base.sidecar.token, SECRET, '不修改调用方 settings（先 clone 再剥�
   const local = {
     chat: { apiKey: 'sk-local-chat' },
     image: { apiKey: 'sk-local-image' },
+    voice: { apiKey: 'sk-local-voice' },
     sidecar: { port: 4319, token: 'local-token' },
   };
 
@@ -65,6 +70,8 @@ eq(base.sidecar.token, SECRET, '不修改调用方 settings（先 clone 再剥�
   const fromDefault = BackupPack.restoreSecrets(local, { chat: { apiKey: '' }, image: { apiKey: '', model: 'm' }, sidecar: { port: 4319, token: '' } });
   eq(fromDefault.chat.apiKey, 'sk-local-chat', '导入默认备份：chat.apiKey 沿用本机');
   eq(fromDefault.image.apiKey, 'sk-local-image', '导入默认备份：其它子模型的 Key 也沿用本机');
+  eq(BackupPack.restoreSecrets(local, { voice: { apiKey: '' } }).voice.apiKey, 'sk-local-voice',
+    '导入默认备份：语音识别的 Key 同样沿用本机');
   eq(fromDefault.image.model, 'm', '导入默认备份：非凭证字段仍以包为准');
 
   // 显式「带上 Key」的备份导入 → 包里的 Key 生效（用户明确要换）

@@ -184,13 +184,16 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const cfgTools = built.toolsOn
       ? Object.assign({}, cfg, { tools: built.tools })
       : cfg;
-    return { adapter: adapter, cfg: cfg, cfgTools: cfgTools, messages: messages, asmOpts: asmOpts, toolsOn: built.toolsOn };
+    const atts = (opts && Array.isArray(opts.attachments)) ? opts.attachments : null;
+    // 附件在组装（含预算压缩重组）之后才贴：图片 / 文件正文不进 token 估算，也不进存档
+    messages = Context.attachToLastUser(messages, atts);
+    return { adapter: adapter, cfg: cfg, cfgTools: cfgTools, messages: messages, asmOpts: asmOpts, toolsOn: built.toolsOn, attachments: atts };
   }
 
   // 调用 + 重发：流式首调 → 工具执行 → 按需重发（不带工具）→ 回包兜底
   async function invokeAI1(playerAction, req) {
     const adapter = req.adapter, cfg = req.cfg, cfgTools = req.cfgTools;
-    const messages = req.messages, asmOpts = req.asmOpts, toolsOn = req.toolsOn;
+    const messages = req.messages, asmOpts = req.asmOpts, toolsOn = req.toolsOn, attachments = req.attachments || null;
 
     S.live = { text: '', reasoning: '' };
     S.liveReasonEl = null;
@@ -242,7 +245,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       const secondOpts = Object.assign({}, asmOpts, { recall: effect.recallScopes, inject: injects });
       delete secondOpts.tools;
       const second = await A.streamAI1(adapter, cfg,
-        Context.assembleAI1(S.story, playerAction, secondOpts),
+        Context.attachToLastUser(Context.assembleAI1(S.story, playerAction, secondOpts), attachments),
         { onReasoning(piece) { reasoning += piece; if (S.live) S.live.reasoning = reasoning; A.updateLiveReasoning(); } });
       const reply2 = A.parseAIReply(second.text);
       const ok2 = !!(reply2.narration || reply2.choices.length);
@@ -305,7 +308,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if (inp) {
       // 聊天：无卡还有「交给我办件事」的余地；有卡是纯角色对话，占位符收敛成「说点什么」
       inp.placeholder = (S.story && S.story.mode === 'chat')
-        ? (S.story.characterCard ? '说点什么……' : '说点什么，或交给我办件事……')
+        ? '发消息……'
         : k === 'say' ? '说点什么……'
         : k === 'direct' ? '写一句导演指令（世界里的既成事实）……'
         : '做点什么，或说句话……';
@@ -334,13 +337,17 @@ import { A, renderChat, saveAll, toast } from './core.js';
 
     const mark = Tree.begin(S.story);   // 记 logMark：必须在 pushLog 之前
     const sid = S.story.id;             // 异步写回契约：这次回合属于哪本故事，回包前核 id
+    // 附件：只把「叫什么、是图还是文件」记进 log（气泡里给玩家看）；
+    // 图片本体与文件正文只活在这一回合的请求里，不进存档、不进导出
+    const atts = (meta && Array.isArray(meta.attachments)) ? meta.attachments : [];
+    const attNote = atts.length ? atts.map(a => ({ kind: a.kind === 'image' ? 'image' : 'file', name: String(a.name || '') })) : null;
     pushLog(agentMsg
       ? { type: 'agent', text: action, trigger: meta.triggerName || '', reason: meta.reason || '', fireId: meta.fireId || '' }
-      : { type: isChoice ? 'choice' : 'player', text: action, kind: kind || 'do' });
+      : { type: isChoice ? 'choice' : 'player', text: action, kind: kind || 'do', attachments: attNote || undefined });
     renderChat();
 
     try {
-      const res = await callAI1(sentAction);
+      const res = await callAI1(sentAction, atts.length ? { attachments: atts } : undefined);
       if (!WriteBack.assertStory(S.story, sid, '回合回包')) return;
       const reply = res.reply;
       S.story.turn += 1;

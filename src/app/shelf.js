@@ -11,6 +11,7 @@ import { Titles } from '../core/titles.ts';
 import { Nav } from '../ui/navigation.js';
 import { ChatProviders } from '../core/providers.ts';
 import { Search } from '../core/search.ts';
+import { groupStories, relTime } from '../core/listGroups.ts';
 import { shelf } from '../screens/shelf/shelf.svelte.js';
 import { A, saveAll, toast } from './core.js';
 
@@ -21,13 +22,6 @@ import { A, saveAll, toast } from './core.js';
   /* ================= 小工具 ================= */
 
   const MODE_ICONS = { choice: 'book', chat: 'chat' };   // sprite 里的图标名
-  const GROUP_LABELS = [
-    { key: 'today', label: '今天' },
-    { key: 'yesterday', label: '昨天' },
-    { key: 'week', label: '过去 7 天' },
-    { key: 'older', label: '更早' },
-  ];
-  const DAY = 86400000;
   const EARLIER_CAP = 100;      // 「更早」分组默认最多渲染 100 条（约 300 条以上时）
   const ROW_STAGGER_COUNT = 14; // 只有前 14 行做错峰淡入（再往后一起出现）
   const ROW_STAGGER_STEP = 45;  // 每行延迟（ms）
@@ -39,33 +33,8 @@ import { A, saveAll, toast } from './core.js';
     return String(s == null ? '' : s).replace(/([\\"])/g, '\\$1');
   }
 
-  /* 时间分档的唯一口径：行上的「刚刚 / N 分钟前 / N 小时前 / 昨天 / N 天前 / 具体时间」与
-   * 分组键「今天 / 昨天 / 过去 7 天 / 更早」都从这一次计算里取，不再各算一遍今天零点。 */
-  function timeBucket(ts) {
-    // 时钟回拨 / 未来时间戳会给出负差值（显示「-3 分钟前」）：负值与非法值一律归「刚刚」
-    let diff = Date.now() - ts;
-    if (!Number.isFinite(diff) || diff < 0) diff = 0;
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const key = ts >= startOfToday ? 'today'
-      : ts >= startOfToday - DAY ? 'yesterday'
-        : ts >= startOfToday - 7 * DAY ? 'week' : 'older';
-    return { key: key, diff: diff, startOfToday: startOfToday };
-  }
-
-  function relTime(ts) {
-    if (!ts) return '';
-    const bucket = timeBucket(ts);
-    if (bucket.diff < 60000) return '刚刚';
-    if (bucket.diff < 3600000) return Math.floor(bucket.diff / 60000) + ' 分钟前';
-    if (bucket.key === 'today') return Math.floor(bucket.diff / 3600000) + ' 小时前';
-    if (bucket.key === 'yesterday') return '昨天';
-    if (bucket.key === 'week') return Math.floor((bucket.startOfToday - ts) / DAY) + ' 天前';
-    return fmtTime(ts);
-  }
-
-  function groupKeyOf(ts) {
-    return timeBucket(ts).key;
+  function rowTime(ts) {
+    return relTime(ts, fmtTime);
   }
 
   // 屏幕显隐的判定收口到 Nav（本文件不直接读 .hidden）
@@ -84,6 +53,9 @@ import { A, saveAll, toast } from './core.js';
     if (!list) return;
     // 旧索引条目一次性补齐（幂等；迁移）
     try { Store.ensureIndexComplete(); } catch (_) { /* 迁移失败不拦渲染 */ }
+    // 阅读页侧边栏读同一份索引：书架这一侧的任何变化（改名 / 删除 / 置顶 / 新标题）
+    // 都顺手推一次，侧边栏不用自己再找刷新时机。
+    if (typeof A.renderSidebar === 'function') A.renderSidebar();
     // 行 DOM 由书架组件管：这里只推视图模型（分组 / 行错峰 / 「更早」截断），不再拼 DOM
     const index = Store.listStories();   // 已按 updatedAt 新 → 旧
     $('#shelf-empty').classList.toggle('hidden', index.length > 0);
@@ -98,31 +70,23 @@ import { A, saveAll, toast } from './core.js';
 
   function shelfModel(index) {
     const currentId = Store.getCurrentId();
-    const grouped = { today: [], yesterday: [], week: [], older: [] };
-    for (const it of index) grouped[groupKeyOf(it.updatedAt || 0)].push(it);
-    const groups = [];
-    let rowIndex = 0;
-    for (const g of GROUP_LABELS) {
-      const items = grouped[g.key];
-      if (!items.length) continue;
-      const capped = (g.key === 'older' && index.length > 300 && !expandEarlier && items.length > EARLIER_CAP);
-      const shown = capped ? items.slice(0, EARLIER_CAP) : items;
-      groups.push({
-        key: g.key,
-        label: g.label,
-        count: items.length,
-        items: shown.map(it => rowModel(it, currentId, rowIndex++)),
-        capped,
-        moreCount: items.length - EARLIER_CAP,
-      });
-    }
-    return groups;
+    // 分组口径（含「置顶」）只有一处：src/core/listGroups.ts，侧边栏共用同一份
+    return groupStories(index, { expandEarlier, cap: EARLIER_CAP }).map(g => ({
+      key: g.key,
+      label: g.label,
+      count: g.count,
+      items: g.items.map((it, i) => rowModel(it, currentId, g.offset + i)),
+      capped: g.capped,
+      moreCount: g.moreCount,
+    }));
   }
 
   function rowModel(it, currentId, rowIndex) {
     return {
       id: it.id,
       current: it.id === currentId,
+      pinned: it.pinned === true,
+      mode: it.mode || 'choice',   // 行菜单的「分支」入口按模式露出（branchUiOn 读 mode）
       rowIn: rowIndex < ROW_STAGGER_COUNT,
       delay: rowIndex < ROW_STAGGER_COUNT ? (rowIndex * ROW_STAGGER_STEP) + 'ms' : '',
       // 导入档案的 thumb 不可信：白名单只放行 data:/blob:（safeThumb），
@@ -130,7 +94,7 @@ import { A, saveAll, toast } from './core.js';
       thumb: Store.safeThumb(it.thumb),
       icon: MODE_ICONS[it.mode] || MODE_ICONS.choice,
       title: it.title || '未命名故事',
-      meta: '[' + (MODE_LABELS[it.mode] || '剧情') + '] · 第 ' + (it.turn || 0) + ' 回合 · ' + relTime(it.updatedAt),
+      meta: '[' + (MODE_LABELS[it.mode] || '剧情') + '] · 第 ' + (it.turn || 0) + ' 回合 · ' + rowTime(it.updatedAt),
       snippet: it.snippet || '',
     };
   }
@@ -141,7 +105,7 @@ import { A, saveAll, toast } from './core.js';
       rawTitle: doc.title,
       focusNid: (hit.hits && hit.hits[0] && hit.hits[0].nid) || null,
       titleSegs: segmentsOf(doc.title || '未命名故事', hit.titleRanges),
-      meta: '[' + (MODE_LABELS[doc.mode] || '剧情') + '] · ' + relTime(doc.updatedAt),
+      meta: '[' + (MODE_LABELS[doc.mode] || '剧情') + '] · ' + rowTime(doc.updatedAt),
       snippets: (hit.hits || []).slice(0, 2).map(h => segmentsOf(h.snippet, h.ranges)),
     };
   }
@@ -174,6 +138,7 @@ import { A, saveAll, toast } from './core.js';
       };
       menu.appendChild(b);
     };
+    add(it.pinned ? '取消置顶' : '置顶', () => togglePin(it.id));
     add('重命名', () => renameStory(it.id));
     add('重新生成标题', () => regenTitle(it.id));
     // 书架行「⋯」→「分支」：仅剧情模式露出；先打开该对话再叠分支页
@@ -187,8 +152,9 @@ import { A, saveAll, toast } from './core.js';
     add('导出', () => A.openExport(it.id));
     add('删除', () => removeStory(it.id));
     row.appendChild(menu);
-    // 下方放不下就翻到行上方（.menu-up）：最下面几行否则会把末项「删除」落到视口外
-    const host = (row.closest && row.closest('#screen-shelf')) || document.documentElement;
+    // 下方放不下就翻到行上方（.menu-up）：最下面几行否则会把末项「删除」落到视口外。
+    // 视口基准优先取所在滚动容器：书架整屏 / 阅读页侧边栏各有自己的边界。
+    const host = (row.closest && (row.closest('#screen-shelf') || row.closest('#side-panel'))) || document.documentElement;
     const mr = menu.getBoundingClientRect();
     const hr = host.getBoundingClientRect();
     if (mr.bottom > hr.bottom - 8 && row.getBoundingClientRect().top - hr.top > mr.height) menu.classList.add('menu-up');
@@ -215,8 +181,34 @@ import { A, saveAll, toast } from './core.js';
     const name = (st && st.title) || '这个对话';
     if (!await irConfirm('删除「' + name + '」？此操作不可恢复。', { title: '删除对话', okText: '删除' })) return;
     Store.deleteStory(id);
+    // 从侧边栏删掉「正在读的这一篇」：留在阅读页会对着一个已不存在的存档继续写，
+    // 先按 showShelf 的收尾口径把内存状态清掉，再回首页（saveBeforeLeave 因此不会把它写回来）
+    if (S.story && S.story.id === id) {
+      S.story = null;
+      S.live = null;
+      S.busy = false;
+      A.showStart();
+    }
     renderShelf();
     toast('已删除');
+  }
+
+  /* 置顶 / 取消置顶：书架行菜单与侧边栏行菜单共用（两侧都从同一份索引渲染）。
+   * 只改「置顶」两列，不碰 updatedAt——置顶一条旧对话不该把它顶成「最近活跃」。 */
+  function togglePin(id) {
+    const it = Store.listIndex().find(x => x && x.id === id);
+    if (!it) { toast('没有找到这个对话', true); return; }
+    const next = !it.pinned;
+    if (!Store.setPinned(id, next)) { toast('置顶没有保存成功（存储空间可能不足）', true); return; }
+    // 正开着的这个故事还活在内存里（S.story）：不同步的话，下一次 saveAll 会把
+    // 旧值（没置顶）写回存档与索引——表现为「置顶了，聊一句又掉回去了」
+    if (S.story && S.story.id === id) {
+      const entry = Store.listIndex().find(x => x && x.id === id);
+      S.story.pinned = next;
+      S.story.pinnedAt = entry ? (+entry.pinnedAt || 0) : 0;
+    }
+    renderShelf();
+    toast(next ? '已置顶' : '已取消置顶');
   }
 
   /* ================= 自动标题 ================= */
@@ -349,9 +341,16 @@ import { A, saveAll, toast } from './core.js';
   let searchBuilding = false;
   let searchTimer = null;
   let activeIdx = -1;
+  const searchWaiters = [];  // 建索引期间来的调用方（侧边栏搜索）：建好后一起回调
 
-  // 首次聚焦搜索框才惰性构建：分批让出主线程，建完才允许查询
-  function ensureSearchIndex() {
+  // 首次聚焦搜索框才惰性构建：分批让出主线程，建完才允许查询。
+  // 书架与阅读页侧边栏共用这一份索引（同一份 Search.index），后到的一方挂在 waiters 上等。
+  function ensureSearchIndex(onReady) {
+    const done = typeof onReady === 'function';
+    if (done) {
+      if (searchBuilt) { onReady(); return; }
+      searchWaiters.push(onReady);
+    }
     if (searchBuilt || searchBuilding) return;
     searchBuilding = true;
     const items = Store.listStories();
@@ -366,26 +365,17 @@ import { A, saveAll, toast } from './core.js';
       if (i < items.length) { setTimeout(step, 0); return; }
       searchBuilding = false;
       searchBuilt = true;
+      const waiters = searchWaiters.splice(0, searchWaiters.length);
+      for (const fn of waiters) {
+        try { fn(); } catch (e) { console.warn('搜索索引回调失败：', e); }
+      }
       if (currentQuery) runSearch();
     };
     setTimeout(step, 0);
   }
 
-  // 命中片段拆段：[{ t: '纯文本' }, { t: '命中', mark: true }]，旧拼装与 Svelte 组件共用切分口径
-  function segmentsOf(text, ranges) {
-    const s = String(text == null ? '' : text);
-    const segs = [];
-    let pos = 0;
-    for (const r of (ranges || [])) {
-      const a = Math.max(0, +r[0] || 0), b = Math.min(s.length, +r[1] || 0);
-      if (b <= a || a < pos) continue;
-      if (a > pos) segs.push({ t: s.slice(pos, a) });
-      segs.push({ t: s.slice(a, b), mark: true });
-      pos = b;
-    }
-    if (pos < s.length) segs.push({ t: s.slice(pos) });
-    return segs;
-  }
+  // 命中片段拆段（唯一实现：src/core/search.ts 的 Search.segmentsOf）；侧边栏搜索共用同一份
+  const segmentsOf = Search.segmentsOf;
 
   function runSearch() {
     const input = $('#shelf-search');
@@ -480,6 +470,8 @@ import { A, saveAll, toast } from './core.js';
     // focusNodeId（兼容的 opts.nid）——搜索结果直接跳到命中的节点
     const focus = (opts && (opts.focusNodeId || opts.nid)) || null;
     if (focus) scrollToHit(focus);
+    // 侧边栏常开着切对话：当前行高亮跟着换（索引本身没变，不必重建搜索文档）
+    if (typeof A.renderSidebar === 'function') A.renderSidebar();
   }
 
   // 命中节点在当前路径且在可见窗口内 → 滚动 + 短暂高亮（已做）；
@@ -514,7 +506,7 @@ import { A, saveAll, toast } from './core.js';
     const input = $('#shelf-search');
     if (!input) return;
 
-    input.addEventListener('focus', ensureSearchIndex);
+    input.addEventListener('focus', () => ensureSearchIndex());
     input.addEventListener('input', () => {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(runSearch, 120);
@@ -577,5 +569,9 @@ import { A, saveAll, toast } from './core.js';
     // Svelte 行上的「⋯」按钮 / Shift+F10 要叫到行菜单，「展开更多」要翻截断
     openRowMenu,
     showAllEarlier,
+    // 置顶 / 取消置顶（书架行菜单 + 阅读页侧边栏行菜单共用）
+    togglePin,
+    // 书架与侧边栏共用同一份全文索引（侧边栏搜索等它建好再查）
+    ensureSearchIndex,
   });
 

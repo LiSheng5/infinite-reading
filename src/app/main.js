@@ -60,9 +60,10 @@ import { A, renderChat, saveAll, toast } from './core.js';
     });
 
     // —— 阅读页 HUD ——
-    // 左上「←」退出故事回首页；书架、标题与模式留在顶栏，其余收进「⋯」。
+    // 左上「←」退出故事回首页；书架（= 左侧对话抽屉）与模式留在顶栏，其余收进「⋯」。
+    // 「书架」不再整屏跳走：开着抽屉就能切对话，整页书架从抽屉底部进。
     $('#btn-back-home').onclick = A.showStart;
-    $('#btn-hud-shelf').onclick = A.showShelf;
+    $('#btn-hud-shelf').onclick = A.toggleSidebar;
     $('#btn-hud-new').onclick = () => { A.closeMenus(); A.newStoryFromGame(); };
     $('#btn-settings').onclick = () => { A.closeMenus(); A.openSettings(); };
     $('#btn-savepoint').onclick = async () => {
@@ -146,10 +147,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const doSend = (opts) => {
       // busy 期间只有点「停止」按钮才中断；Enter / 输入不触发（玩家可能只是提前打字）
       if (S.busy) { if (opts && opts.allowStop) requestChatStop(); return; }
-      const v = $('#player-input').value.trim();
-      if (!v) return;
-      $('#player-input').value = '';
-      A.sendPlayerAction(v, false);
+      // 正文 + 待发送附件统一走 composer（语音识别完也是同一条路）：空内容不发、发完即清
+      A.submitInput();
     };
     $('#btn-send').onclick = () => doSend({ allowStop: true });
     $('#player-input').addEventListener('keydown', e => { if (e.key === 'Enter') doSend(); });
@@ -192,6 +191,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
     $('#player-input').addEventListener('focus', () => setTimeout(onViewportChange, 260));
     $('#player-input').addEventListener('blur', () => setTimeout(onViewportChange, 260));
 
+    A.bindComposer();   // 输入卡：附件菜单 / 模型胶囊 / 发送（src/app/composer.js）
+    A.bindVoice();      // 输入卡：麦克风（src/app/voice.js）
     A.bindSplitter();
 
     // —— 本对话设置面板 / 模型库 / 全局设置分组导航 ——
@@ -309,6 +310,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     $('#btn-save-settings').onclick = () => {
       A.applyFormToSettings();
       closeModal('modal-settings');
+      A.refreshModelChip();   // 模型库 / 默认模型可能刚改过：输入卡上的名字跟着走
       toast('设置已保存');
       if (A.sidecarReady()) A.saveFeatureConfig();    // 安全项真源在侧车：单独同步一次
     };
@@ -415,12 +417,16 @@ import { A, renderChat, saveAll, toast } from './core.js';
     // 没有弹窗时才退出沉浸态。
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
+      if (A.cancelVoice && A.cancelVoice()) return;   // 正在说的那段语音：先掐掉，不发出
+      if (A.closeModelSheet && A.closeModelSheet()) return;   // 模型抽屉（它不在弹窗栈里）
       if (A.closeLightbox()) return;   // 灯箱最先关（点遮罩也能关）
       if (closeTopModal()) return;
       const openMenu = document.querySelector('.menu:not(.hidden)');
       if (openMenu) { A.closeMenus(); return; }
       // 本对话设置面板：Esc 先退世界卡二级视图、再关面板
       if (storyPanelEsc()) return;
+      // 阅读页侧边栏（浮层）：弹窗 / 菜单都收完了才轮到它，最后才是退出沉浸
+      if (A.closeSidebar && A.closeSidebar()) return;
       A.exitImmersive();
     });
 

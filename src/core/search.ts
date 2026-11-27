@@ -266,11 +266,29 @@ import { plainReply as plainReplyOfTree, stripUserAction } from './tree.ts';
     index.remove(id);
   }
 
+  /* 命中片段拆段：[{ t: '纯文本' }, { t: '命中', mark: true }]。
+   * 书架页与阅读页侧边栏的命中行共用同一份切分口径；组件只按标记渲染 <mark>，绝不拼 HTML。 */
+  function segmentsOf(text: string, ranges: Array<[number, number]> | null | undefined) {
+    var s = String(text == null ? '' : text);
+    var segs: Array<{ t: string; mark?: boolean }> = [];
+    var pos = 0;
+    (ranges || []).forEach(function (r) {
+      var a = Math.max(0, +r[0] || 0), b = Math.min(s.length, +r[1] || 0);
+      if (b <= a || a < pos) return;
+      if (a > pos) segs.push({ t: s.slice(pos, a) });
+      segs.push({ t: s.slice(a, b), mark: true });
+      pos = b;
+    });
+    if (pos < s.length) segs.push({ t: s.slice(pos) });
+    return segs;
+  }
+
   const Search = {
     normalize: normalize,
     normWithMap: normWithMap,
     buildDoc: buildDoc,
     query: query,
+    segmentsOf: segmentsOf,
     createIndex: createIndex,
     index: index,
     notifySave: notifySave,

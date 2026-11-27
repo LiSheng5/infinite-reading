@@ -1963,6 +1963,45 @@
     }
   }
 
+  /* ---------------- 附件：图片 / 文本文件贴到「最后一条 user 消息」 ----------------
+   * 玩家在输入卡里带的图片与文件（src/app/composer.js）只在这一次请求里生效：
+   * 调用方在 assembleAI1 之后调本函数，把内容贴到本轮那句玩家行动上——
+   * 存档 / 导出 / token 估算都看不到它们（图片本体动辄几百 KB，不能进存档）。
+   * 有图 → content 变成多模态数组（text + image_url，OpenAI 兼容口径）；
+   * 只有文件 → 就把正文拼在文字后面，仍是普通字符串消息（老服务商也吃得下）。
+   * 返回新数组，不改入参：估算与「工具反馈重发」都能安全复用同一份消息。 */
+  const ATTACH_TEXT_MAX = 40000;   // 单个文件正文上限（composer 已截一次，这里再兜一次底）
+
+  function attachToLastUser(messages, attachments) {
+    const list = Array.isArray(attachments)
+      ? attachments.filter(a => a && ((a.kind === 'image' && a.dataUrl) || a.text))
+      : [];
+    if (!Array.isArray(messages) || !messages.length || !list.length) return messages;
+    let at = -1;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i] && messages[i].role === 'user') { at = i; break; }
+    }
+    if (at < 0) return messages;
+
+    const base = messages[at];
+    const head = typeof base.content === 'string' ? base.content : '';
+    const files = list.filter(a => a.kind !== 'image' && a.text);
+    const images = list.filter(a => a.kind === 'image' && a.dataUrl);
+    let text = head;
+    if (files.length) {
+      const blocks = files.map(f => '【附件：' + String(f.name || '文件') + '】\n' + String(f.text).slice(0, ATTACH_TEXT_MAX));
+      text = head + '\n\n（这是他随这句一起发来的附件内容）\n' + blocks.join('\n\n');
+    }
+    let content: any = text;
+    if (images.length) {
+      content = [{ type: 'text', text: text }];
+      images.forEach(img => { content.push({ type: 'image_url', image_url: { url: String(img.dataUrl) } }); });
+    }
+    const out = messages.slice();
+    out[at] = Object.assign({}, base, { content: content });
+    return out;
+  }
+
   const Context = {
     COMPRESS_RATIO,
     DEFAULT_KEEP_MESSAGES, DEFAULT_MAX_MESSAGES, DEFAULT_MAX_SUMMARIES,
@@ -1997,7 +2036,7 @@
     topThreads, buildSummaryLine, worldCardText, mergeWorld, localScribe,
     sceneSlot, localSummarize, mergeSummaries, compressThreshold, planCompression, trimSummaries, compressStory,
     applyScribeResult,
-    assembleAI1, messagesToText, estimateContextTokens, estimateTokensOf,
+    assembleAI1, messagesToText, estimateContextTokens, estimateTokensOf, attachToLastUser,
     slimReply, narrationEntry, assistantEntry, toolSummary, absorbToolCalls,
   };
   export { Context };

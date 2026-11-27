@@ -45,6 +45,7 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4.5v15M6 13.5l6 6 6-6"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></symbol>
     <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M5.5 9.5l6.5 6.5 6.5-6.5"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <!-- 重来 / 再试一批 -->
     <symbol id="i-redo" viewBox="0 0 24 24"><path d="M4.2 12a7.8 7.8 0 107.8-7.8 7.8 7.8 0 00-5.6 2.4L4.2 8.8"/><path d="M4.2 4.2v4.6h4.6"/></symbol>
@@ -81,6 +82,14 @@
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5.2 4.8h13.6a1.7 1.7 0 011.7 1.7v8.2a1.7 1.7 0 01-1.7 1.7h-6.4l-4.6 3.5v-3.5H5.2a1.7 1.7 0 01-1.7-1.7V6.5a1.7 1.7 0 011.7-1.7z"/><path d="M8 10h8M8 13h4.6"/></symbol>
     <!-- AI 主动：四角星 -->
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2l2.3 6.5 6.5 2.3-6.5 2.3L12 20.8l-2.3-6.5L3.2 12l6.5-2.3z"/></symbol>
+    <!-- 语音输入：麦克风 / 录音中的停止方块 -->
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9.4" y="3.4" width="5.2" height="10.2" rx="2.6"/><path d="M6.4 11.4a5.6 5.6 0 0011.2 0"/><path d="M12 17v3.4M8.8 20.4h6.4"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.4" fill="currentColor" stroke="none"/></symbol>
+    <!-- 附件菜单：图片 / 文件 -->
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.6" y="4.8" width="16.8" height="14.4" rx="2.2"/><circle cx="8.8" cy="9.6" r="1.6"/><path d="M4.4 17.2l4.6-4.6 3.4 3.4 2.6-2.6 4.6 4.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.6 3.8h7.2l4 4v12.4H6.6z"/><path d="M13.6 3.8v4.2h4.2"/></symbol>
+    <!-- 搜索：放大镜（阅读页侧边栏的搜索框） -->
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4L20 20"/></symbol>
   </defs>
 </svg>
 
@@ -110,7 +119,7 @@
     <header class="hud">
       <div class="hud-left">
         <button id="btn-back-home" class="ui-btn hud hud-icon" title="返回首页（自动存档）" aria-label="返回首页"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
-        <button id="btn-hud-shelf" class="ui-btn hud hud-text" title="我的书架">书架</button>
+        <button id="btn-hud-shelf" class="ui-btn hud hud-text" title="对话列表（侧边栏）" aria-haspopup="dialog" aria-expanded="false" aria-controls="side-panel">书架</button>
         <span id="hud-mode" class="mode-chip"></span>
       </div>
       <div class="hud-actions">
@@ -133,7 +142,12 @@
     </header>
 
     <div id="game-layout" class="game-layout">
-  </div>
+    </div>
+
+    <!-- ========== 阅读页侧边栏（对话列表 + 搜索 + 置顶） ==========
+         浮在正文左侧的抽屉，不参与 .game-layout 的 flex 骨架（拆 / 合、沉浸态都不用改布局）。
+         内容由 src/screens/sidebar 挂载；开合 / 搜索 / 置顶行为在 src/app/sidebar.js。 -->
+    <div id="side-drawer"></div>
   </section>
 
   <!-- ========== 分支页：整页分支树 + 从任意节点继续 / 改我说的分叉 ========== -->

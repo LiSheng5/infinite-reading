@@ -24,6 +24,7 @@
 {:else if name === 'down'}<path d="M12 4.5v15M6 13.5l6 6 6-6"/>
 {:else if name === 'chev'}<path d="M9.5 5.5l6.5 6.5-6.5 6.5"/>
 {:else if name === 'chev-l'}<path d="M14.5 5.5L8 12l6.5 6.5"/>
+{:else if name === 'chev-d'}<path d="M5.5 9.5l6.5 6.5 6.5-6.5"/>
 {:else if name === 'minus'}<path d="M5 12h14"/>
 {:else if name === 'redo'}<path d="M4.2 12a7.8 7.8 0 107.8-7.8 7.8 7.8 0 00-5.6 2.4L4.2 8.8"/><path d="M4.2 4.2v4.6h4.6"/>
 {:else if name === 'plus'}<path d="M12 5v14M5 12h14"/>
@@ -44,5 +45,10 @@
 {:else if name === 'book'}<path d="M3.8 5.6c2.7-1 5.6-.8 8.2.8 2.6-1.6 5.5-1.8 8.2-.8v12.8c-2.7-1-5.6-.8-8.2.8-2.6-1.6-5.5-1.8-8.2-.8z"/><path d="M12 6.4v12.8"/>
 {:else if name === 'chat'}<path d="M5.2 4.8h13.6a1.7 1.7 0 011.7 1.7v8.2a1.7 1.7 0 01-1.7 1.7h-6.4l-4.6 3.5v-3.5H5.2a1.7 1.7 0 01-1.7-1.7V6.5a1.7 1.7 0 011.7-1.7z"/><path d="M8 10h8M8 13h4.6"/>
 {:else if name === 'spark'}<path d="M12 3.2l2.3 6.5 6.5 2.3-6.5 2.3L12 20.8l-2.3-6.5L3.2 12l6.5-2.3z"/>
+{:else if name === 'mic'}<rect x="9.4" y="3.4" width="5.2" height="10.2" rx="2.6"/><path d="M6.4 11.4a5.6 5.6 0 0011.2 0"/><path d="M12 17v3.4M8.8 20.4h6.4"/>
+{:else if name === 'stop'}<rect x="7" y="7" width="10" height="10" rx="2.4" fill="currentColor" stroke="none"/>
+{:else if name === 'image'}<rect x="3.6" y="4.8" width="16.8" height="14.4" rx="2.2"/><circle cx="8.8" cy="9.6" r="1.6"/><path d="M4.4 17.2l4.6-4.6 3.4 3.4 2.6-2.6 4.6 4.6"/>
+{:else if name === 'file'}<path d="M6.6 3.8h7.2l4 4v12.4H6.6z"/><path d="M13.6 3.8v4.2h4.2"/>
+{:else if name === 'search'}<circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4L20 20"/>
 {/if}
 </svg>

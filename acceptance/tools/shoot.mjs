@@ -760,7 +760,10 @@ async function runSeeded(page, snap, vp, manifest) {
   await snap('toast', { keepToast: true, wait: 250 });
 
   // —— 书架（有卡片） + 导出弹窗 ——
+  // 顶栏「书架」现在打开阅读页左侧的对话抽屉；整页书架从抽屉底部的入口进
   await page.click('#btn-hud-shelf');
+  await page.waitForSelector('#side-panel.open');
+  await page.click('#btn-sidebar-shelf');
   await page.waitForSelector('#screen-shelf:not(.hidden)');
   await sleep(500);
   await snap('shelf');

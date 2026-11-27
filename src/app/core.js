@@ -131,14 +131,19 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
   }
   // busy 期间发送按钮变身「停止」：按钮保持可点，点击即中断当前回合
   // 顶栏忙碌进度线 #busy-line 跟着同一状态显隐
+  // 输入卡的发送按钮只有图标（↑ / ■ 两个图标靠 .stop 切换显隐），所以这里只切 class 与
+  // 无障碍标签；纯文字按钮（旧版 / 别处的 #btn-send）仍走 textContent 那条路。
   function setSendButtonsBusy(on) {
     const line = $('#busy-line');
     if (line) line.classList.toggle('hidden', !on);
     const btn = $('#btn-send');
     if (!btn) return;
     btn.disabled = false;
-    btn.textContent = on ? '停止' : '发送';
     btn.classList.toggle('stop', !!on);
+    btn.setAttribute('aria-label', on ? '停止' : '发送');
+    btn.title = on ? '停止这一回合' : '发送';
+    if (btn.querySelector('.ic')) return;
+    btn.textContent = on ? '停止' : '发送';
   }
 
   /* ================= 动效基座 ================= */

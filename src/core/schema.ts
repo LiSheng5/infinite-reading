@@ -277,6 +277,10 @@ export interface Story {
   pendingVideos: Array<{ taskId: string } & Record<string, unknown>>;
   tree?: StoryTree | null;
   prefs?: StoryPrefs;
+  /** 书架 / 阅读页侧边栏的置顶：true = 收进「置顶」分组（不改变 updatedAt 的排序口径） */
+  pinned?: boolean;
+  /** 置顶时间（置顶分组内按它新 → 旧排；取消置顶归零） */
+  pinnedAt?: number;
 }
 
 /* ============================== 导出包格式 ================================ */

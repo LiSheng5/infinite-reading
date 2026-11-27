@@ -60,6 +60,10 @@ import { A, renderChat, saveAll, toast } from './core.js';
     $('#s-video-resolution').value = vd.resolution || '768P';
     $('#s-video-ratio').value = vd.ratio || '16:9';
     $('#s-video-params').value = typeof vd.extraParams === 'string' ? vd.extraParams : '';
+    const vc = S.settings.voice || {};
+    $('#s-voice-base').value = vc.baseUrl || '';
+    $('#s-voice-model').value = vc.model || '';
+    $('#s-voice-key').value = vc.apiKey || '';
     $('#s-image-aspect').value = S.settings.image.aspect || '16:9';
     $('#s-image-width').value = S.settings.image.width || 1280;
     $('#s-image-height').value = S.settings.image.height || 720;
@@ -188,6 +192,12 @@ import { A, renderChat, saveAll, toast } from './core.js';
     S.settings.video.resolution = $('#s-video-resolution').value || '768P';
     S.settings.video.ratio = $('#s-video-ratio').value || '16:9';
     S.settings.video.extraParams = $('#s-video-params').value.trim();
+
+    S.settings.voice = {
+      baseUrl: $('#s-voice-base').value.trim(),
+      model: $('#s-voice-model').value.trim(),
+      apiKey: $('#s-voice-key').value.trim(),
+    };
 
     // 用户画像：两个勾全开 = 'all'（等价写法，省得以后加模式还要改数据）
     const pChoice = $('#s-profile-choice').checked;

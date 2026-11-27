@@ -572,24 +572,232 @@
 }
 .history-jump:hover { background: var(--hover-tint); }
 
-.input-row { display: flex; gap: 8px; align-items: center; }
+/* ---------- 输入卡（发消息）：一张卡装下正文 + 一排工具 ----------
+   浅灰卡 + 18px 圆角；正文本身不带边框，聚焦时整张卡亮起（:focus-within），
+   所以不再给 #player-input 单独画焦点环（画了会变成卡里套一圈）。
+   工具行从左到右：麦克风 / 做说导演（仅剧情）/ 空白 / 模型胶囊 / 附件 / 发送。
+   发送钮的三态都是纯 CSS：空正文灰底、有字黑底、忙碌时把箭头换成方块（.stop 由 setSendButtonsBusy 切）。 */
+.composer-card {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: 18px;
+  /* 只过渡描边色：box-shadow（焦点环）不参与过渡——它是重排属性，动起来掉帧 */
+  transition: border-color var(--m-t-color-base) var(--ease-out);
+}
+.composer-card:focus-within { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+.composer-card.is-recording { border-color: var(--accent-line); }
+/* 文件拖到卡上的接纳态（只描边 + 淡底，不做位移） */
+.composer-card.drop { border-color: var(--accent-line); background: var(--accent-soft); }
 #player-input {
-  flex: 1; min-width: 0;
-  height: 44px;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
   font-family: var(--font-ui);
   font-size: var(--fs-field);
   letter-spacing: .01em;
   color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  padding: 0 14px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 4px;
   outline: none;
-  transition: border-color var(--m-t-color-base) var(--ease-out);
 }
 #player-input::placeholder { color: var(--ink-faint); }
-#player-input:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
-.input-row .ui-btn:where(:not(.hud, .mini, .icon-only)) { height: 44px; padding: 0 18px; }
+.composer-bar { display: flex; align-items: center; gap: 2px; min-height: 38px; }
+/* 圆形图标钮（麦克风 / 附件）：36px 目标，只有文字色在变 */
+.cbtn {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  border: none; border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition: color var(--m-t-color-fast) var(--ease-out), background-color var(--m-t-color-fast) var(--ease-out);
+}
+.cbtn:hover { color: var(--ink); background: var(--hover-tint); }
+.cbtn .ic { width: 20px; height: 20px; }
+/* 录音中：麦克风按钮变实心强调色，图标换成停止方块 */
+.cbtn.is-on { color: var(--on-accent); background: var(--accent); }
+.cbtn.is-on:hover { color: var(--on-accent); background: var(--accent-deep); }
+.cbtn .ic-stop { display: none; }
+.cbtn.is-on .ic-mic { display: none; }
+.cbtn.is-on .ic-stop { display: block; width: 13px; height: 13px; }
+/* 模型胶囊：左边一枚小方块当厂商标记，右边一个向下箭头 */
+.model-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  flex: 0 0 auto; min-width: 0; max-width: 46%;
+  height: 32px;
+  padding: 0 6px;
+  border: none; border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--font-ui); font-size: 12.5px;
+  cursor: pointer;
+  transition: color var(--m-t-color-fast) var(--ease-out), background-color var(--m-t-color-fast) var(--ease-out);
+}
+.model-chip:hover { color: var(--ink); background: var(--hover-tint); }
+.model-chip-dot {
+  position: relative;
+  flex: none;
+  width: 16px; height: 16px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.model-chip-dot::after {
+  content: '';
+  position: absolute; left: 5px; top: 5px;
+  width: 6px; height: 6px;
+  border-radius: 2px;
+  background: var(--on-ink);
+}
+.model-chip.is-missing .model-chip-dot { background: var(--ink-faint); }
+.model-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-chip-chev { flex: none; width: 14px; height: 14px; opacity: .7; }
+/* 发送钮：圆形；空正文时浅灰底，正文有字（:placeholder-shown 之外）或带了附件就变实心 */
+.send-btn {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  border: none; border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: background-color var(--m-t-color-base) var(--ease-out), color var(--m-t-color-base) var(--ease-out);
+}
+.send-btn .ic { width: 19px; height: 19px; }
+.send-btn .ic-stop { display: none; }
+.composer-card:has(#player-input:not(:placeholder-shown)) .send-btn,
+.composer-card.has-attach .send-btn { background: var(--ink); color: var(--on-ink); }
+.send-btn.stop { background: var(--ink); color: var(--on-ink); }
+.send-btn.stop .ic-send { display: none; }
+.send-btn.stop .ic-stop { display: block; width: 13px; height: 13px; }
+/* 附件条：还没发出去的图片 / 文件，点叉摘掉（发出即清空） */
+.attach-strip { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 2px; }
+.attach-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 3px 0 5px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: var(--font-ui); font-size: 12px;
+  color: var(--ink-dim);
+}
+.attach-thumb { flex: none; width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
+.attach-icon { flex: none; width: 14px; height: 14px; }
+.attach-name { min-width: 0; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attach-x {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px;
+  border: none; border-radius: 4px;
+  background: transparent; color: var(--ink-faint);
+  cursor: pointer;
+}
+.attach-x:hover { color: var(--ink); background: var(--hover-tint); }
+.attach-x .ic { width: 12px; height: 12px; }
+/* 语音状态条：录音 / 转写时在正文上方给一行字（只在有状态时出现，平时不占位） */
+.voice-status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 4px 0;
+  font-family: var(--font-ui); font-size: 12.5px;
+  color: var(--accent-deep);
+}
+.voice-dot { flex: none; width: 7px; height: 7px; border-radius: 999px; background: var(--accent); }
+.composer-card.is-digesting .voice-dot { background: var(--ink-faint); }
+/* 气泡里的附件标签：玩家那一句带了图 / 文件时，正文下面列一行名字（本体不进存档） */
+.bubble-attach { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.bubble-attach-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-ui); font-size: 11.5px;
+  color: var(--ink-dim);
+}
+.bubble-attach-chip .ic { width: 12px; height: 12px; }
+/* ---------- 底部「选择模型」抽屉 ----------
+   不进弹窗栈（输入区自己开自己关）：固定铺满视口、抽屉贴底，遮罩比弹窗更淡一点，
+   免得盖住背后的聊天记录时显得像换了一页。窄屏铺满宽度，宽屏最宽 520px 居中。 */
+.sheet-mask {
+  position: fixed; inset: 0;
+  z-index: 60;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: var(--scrim-soft);
+  backdrop-filter: blur(2px);
+  animation: var(--an-fadeIn) var(--m-dur-fast) var(--ease-out) both;
+}
+.model-sheet {
+  width: min(520px, 100%);
+  max-height: 74vh;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  border-radius: 18px 18px 0 0;
+  box-shadow: var(--shadow-2);
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  outline: none;
+  animation: var(--an-leafIn) var(--m-dur-base) var(--ease-spring) both;
+}
+.sheet-grab {
+  flex: none;
+  width: 36px; height: 4px;
+  margin: 8px auto 2px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.sheet-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px 6px 16px;
+}
+.sheet-title {
+  margin: 0;
+  font-family: var(--font-note);
+  font-size: 15px; font-weight: 500;
+  letter-spacing: .06em;
+  color: var(--ink);
+}
+.sheet-head-tools { display: inline-flex; align-items: center; gap: 2px; }
+.sheet-list { flex: 1; overflow-y: auto; padding: 2px 8px 6px; }
+.model-row {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border: none; border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--m-t-color-fast) var(--ease-out);
+}
+.model-row:hover { background: var(--hover-tint); }
+.model-row.is-current { background: var(--accent-soft); }
+.model-badge {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-ui); font-size: 12px;
+}
+.model-row.is-current .model-badge { background: var(--accent); color: var(--on-accent); }
+.model-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.model-row-name { font-family: var(--font-ui); font-size: 13.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-row-sub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-check { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.sheet-note {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px 4px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--font-ui); font-size: 11.5px; line-height: 1.7;
+  color: var(--ink-faint);
+}
 
 /* 做 / 说 / 导演：三段切换 */
 .seg {
@@ -612,6 +820,26 @@
 .seg-btn + .seg-btn { border-left: 1px solid var(--line); }
 .seg-btn:hover { color: var(--ink); }
 .seg-btn.active { background: var(--accent); color: var(--on-accent); }
+
+/* 输入卡里的紧凑版（只在剧情模式出现；聊天模式由 syncKindSwitch 加 .hidden）：
+   胶囊底 + 选中的那一格是白底（不再是蓝实心）——它挨着麦克风与模型胶囊，蓝实心会抢戏。
+   选择器写 .seg.seg-compact：.seg 的 height / border 在文件里更靠后，同特异性会被盖掉。 */
+.seg.seg-compact {
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface-2);
+  padding: 2px;
+  align-items: center;
+}
+.seg.seg-compact .seg-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.seg.seg-compact .seg-btn + .seg-btn { border-left: none; }
+.seg.seg-compact .seg-btn.active { background: var(--bg); color: var(--ink); box-shadow: var(--shadow-1); }
 
 /* 灵感托盘：一排选项，点一下就发出去 */
 .choice-tray {

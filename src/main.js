@@ -19,6 +19,7 @@ import './app/branch.js';
 import './app/models.js';
 import './app/library.js';
 import './app/shelf.js';
+import './app/sidebar.js';
 import './app/backup.js';
 import './app/importer.js';
 import './app/cards.js';
@@ -39,6 +40,8 @@ import './app/settings.js';
 import './app/prefsui.js';
 import './app/modelLists.js';
 import './app/connect.js';
+import './app/composer.js';
+import './app/voice.js';
 
 // —— 3：各屏（首页 / 设置 / 本对话设置 / 书架 / 阅读页 / 分支页 / 弹窗内容）——
 import './screens/home/index.js';
@@ -46,6 +49,7 @@ import './screens/settings/index.js';
 import './screens/storyPrefs/index.js';
 import './screens/shelf/index.js';
 import './screens/read/index.js';
+import './screens/sidebar/index.js';
 import './screens/branch/index.js';
 import './screens/modal/index.js';
 

@@ -284,6 +284,10 @@ import { A, saveAll, toast } from './core.js';
 
   function enterGame(fresh) {
     if (!S.story) return;
+    // 换故事 / 重新进阅读页：没发出去的附件、说到一半的语音都不跟着走（它们只属于上一个对话）
+    if (A.cancelVoice) A.cancelVoice(true);
+    if (A.clearAttachments) A.clearAttachments();
+    if (A.refreshModelChip) A.refreshModelChip();
     // 过渡的 update 回调要下一帧才跑：先把故事抓在闭包里，
     // 免得等待期间被别的入口（返回首页 / 换故事）把 S.story 置空。
     const story = S.story;

@@ -18,10 +18,15 @@
   import ChatBubble from './ChatBubble.svelte';
   import AgentIntro from './AgentIntro.svelte';
   import PaintInk from './PaintInk.svelte';
+  import ModelSheet from './ModelSheet.svelte';
   import { read } from './read.svelte.js';
   import { A as appApi } from '../../app/core.js';
   import { onActivate } from '../../ui/a11y.js';
   import { onMount } from 'svelte';
+
+  // 附件条的「移除」：状态真源在 src/app/composer.js（进内存即在那里登记），组件只转发
+  function removeAttachment(id) { appApi.removeAttachment(id); }
+  function closeSheet() { appApi.closeModelSheet(); }
 
   // 作画中的纸墨显影：队列非空（#gen-status 摘掉 hidden）且舞台还没有图（#stage-empty 未 hidden）
   // 时才挂载。两个 class 都由命令式代码直接改（painter.js / render.js），这里只观察、不反向写。
@@ -191,7 +196,7 @@
       <!-- 本地服务功能入口：只在「聊天」布局出现；未启动时灰显并说明（renderFeatureBar 按 id 收口） -->
       <div class="menu-wrap">
         <button id="btn-more-actions" class="tool-btn hidden" type="button" title="更多功能"
-                aria-label="更多功能" aria-haspopup="menu" aria-expanded="false"><Icon name="plus" /></button>
+                aria-label="更多功能" aria-haspopup="menu" aria-expanded="false"><Icon name="more" /></button>
         <div id="feature-menu" class="menu menu-up hidden" role="menu">
           <button id="btn-feat-email" class="menu-item" type="button" role="menuitem"><Icon name="mail" class="ic-l" />写邮件</button>
           <button id="btn-feat-schedule" class="menu-item" type="button" role="menuitem"><Icon name="clock" class="ic-l" />定时主动</button>
@@ -205,15 +210,59 @@
       <span id="history-bar-text"></span>
       <button id="btn-history-latest" class="history-jump" type="button">回到最新</button>
     </div>
-    <div class="input-row">
-      <div id="kind-switch" class="seg" role="group" aria-label="输入类型">
-        <button class="seg-btn active" data-kind="do" type="button" title="做：你的行动">做</button>
-        <button class="seg-btn" data-kind="say" type="button" title="说：你说的话">说</button>
-        <button class="seg-btn" data-kind="direct" type="button" title="导演：世界里的既成事实">导演</button>
+    <!-- 输入卡：一张圆角卡里装下「正文 + 一排工具」——语音 / 做说导演 / 模型 / 附件 / 发送。
+         正文是原来那个 #player-input（行为零改动）；语音状态与附件条由 src/app/composer.js
+         与 voice.js 命令式回填（这里只出空壳），模型名由 refreshModelChip 写进 #model-chip-name。 -->
+    <div id="composer-card" class="composer-card" class:has-attach={read.attachments.length > 0}>
+      {#if read.attachments.length}
+        <div id="attach-strip" class="attach-strip">
+          {#each read.attachments as a (a.id)}
+            <span class="attach-chip">
+              {#if a.thumb}<img class="attach-thumb" src={a.thumb} alt="" />{:else}<Icon name="file" class="attach-icon" />{/if}
+              <span class="attach-name" title={a.name}>{a.name}</span>
+              <button type="button" class="attach-x" title="移除这个附件" aria-label={'移除 ' + a.name} onclick={() => removeAttachment(a.id)}><Icon name="x" /></button>
+            </span>
+          {/each}
+        </div>
+      {/if}
+      <div id="voice-status" class="voice-status hidden" role="status" aria-live="polite">
+        <span class="voice-dot" aria-hidden="true"></span><span id="voice-status-text"></span>
       </div>
-      <input id="player-input" placeholder="做点什么，或说句话……" autocomplete="off">
-      <button id="btn-send" class="ui-btn primary">发送</button>
+      <input id="player-input" placeholder="发消息……" autocomplete="off">
+      <div class="composer-bar">
+        <button id="btn-voice" class="cbtn" type="button" title="语音输入：点一下开始说，说完再点一下发出去"
+                aria-label="语音输入" aria-pressed="false">
+          <Icon name="mic" class="ic-mic" /><Icon name="stop" class="ic-stop" />
+        </button>
+        <!-- 做 / 说 / 导演：聊天模式整组隐藏（syncKindSwitch 按故事模式切 .hidden） -->
+        <div id="kind-switch" class="seg seg-compact" role="group" aria-label="输入类型">
+          <button class="seg-btn active" data-kind="do" type="button" title="做：你的行动">做</button>
+          <button class="seg-btn" data-kind="say" type="button" title="说：你说的话">说</button>
+          <button class="seg-btn" data-kind="direct" type="button" title="导演：世界里的既成事实">导演</button>
+        </div>
+        <span class="composer-spacer"></span>
+        <button id="btn-pick-model" class="model-chip" type="button" aria-haspopup="dialog"
+                aria-expanded={read.sheetOpen ? 'true' : 'false'} title="选择这个对话用的模型">
+          <span class="model-chip-dot" aria-hidden="true"></span>
+          <span id="model-chip-name" class="model-chip-name">模型</span>
+          <Icon name="chev-d" class="model-chip-chev" />
+        </button>
+        <div class="menu-wrap">
+          <button id="btn-attach" class="cbtn" type="button" title="发图片或文件" aria-label="发图片或文件"
+                  aria-haspopup="menu" aria-expanded="false"><Icon name="plus" /></button>
+          <div id="attach-menu" class="menu menu-up hidden" role="menu">
+            <button id="btn-attach-image" class="menu-item" type="button" role="menuitem"><Icon name="image" class="ic-l" />发图片</button>
+            <button id="btn-attach-file" class="menu-item" type="button" role="menuitem"><Icon name="file" class="ic-l" />发文件</button>
+          </div>
+        </div>
+        <button id="btn-send" class="send-btn" type="button" title="发送" aria-label="发送">
+          <Icon name="up" class="ic-send" /><Icon name="stop" class="ic-stop" />
+        </button>
+      </div>
     </div>
+    {#if read.sheetOpen}
+      <ModelSheet onclose={closeSheet} />
+    {/if}
   </footer>
 </div>
 

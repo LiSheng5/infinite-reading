@@ -295,6 +295,20 @@ export const GROUPS = [
               testRow({ id: 'btn-test-draft', stateId: 'test-draft-state' }, '留空项按「沿用剧情模型」代入后再测。'),
             ],
           },
+          {
+            // 语音输入：与「三个子代理」不是一回事（它不改写剧情，只把麦克风里的话变成文字），
+            // 但同属「要一个模型」的配置，所以住在这个分组里；不填 = 浏览器自带识别，不耽误用。
+            k: 'adv', id: 'fs-voice', title: '语音输入', auto: 'filled:#s-voice-base',
+            tagOff: '未配接口（用浏览器识别）', tagOn: '已配接口', nodes: [
+              { k: 'text', cls: 'hint role-desc', text: '输入卡左边的麦克风用它把说的话变成文字。留空 = 浏览器自带识别（Chrome / Edge 免配置，但走的是浏览器厂商的识别服务，国内网络经常连不上）；填了地址与模型名就走接口转写。' },
+              { k: 'grid2', items: [
+                { k: 'field', id: 's-voice-base', label: '接口地址 Base URL', type: 'text', list: 'dl-base-url', placeholder: '留空 = 用浏览器自带识别' },
+                { k: 'field', id: 's-voice-model', label: '模型', type: 'text', placeholder: 'whisper-1 / SenseVoiceSmall…' },
+              ] },
+              { k: 'field', id: 's-voice-key', label: 'API Key', type: 'password', placeholder: '留空 = 用浏览器自带识别' },
+              { k: 'text', cls: 'hint', text: '只认 OpenAI 兼容的 <code>/audio/transcriptions</code>（multipart + model + file），返回值取 <code>text</code>。常见填法：硅基流动 <code>https://api.siliconflow.cn/v1</code> + <code>FunAudioLLM/SenseVoiceSmall</code>、阿里百炼 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code> + <code>paraformer-v2</code>、OpenAI <code>https://api.openai.com/v1</code> + <code>whisper-1</code>。地址填到 /v1 就够了，后面会自动接接口路径。' },
+            ],
+          },
         ],
       },
     ],
