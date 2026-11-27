@@ -22,13 +22,12 @@ import { A } from './core.js';
 
   /* ================= 单条条目：e.type → 模型（ChatBubble.svelte 按 kind 分派） ================= */
 
-  // 通用文本气泡（player / choice / narration 及未知类型）：标签 + 正文 + 思考链 + 分支导航
+  // 通用文本气泡（player / choice / narration 及未知类型）：标签 + 正文 + 分支导航
+  // （思考链不在气泡里：它随同段的工具注记一起进 processModel 的三级折叠）
   function textModel(e, index) {
     const tag = (e.type === 'player' || e.type === 'choice')
       ? (e.type === 'choice' ? '选择' : (A.KIND_LABELS[e.kind] || A.KIND_LABELS.do))
       : '';
-    const reasoning = (e.type === 'narration' && showReasoning() && String(e.reasoning || '').trim())
-      ? String(e.reasoning) : '';
     // 分支导航：凡是有兄弟的旁白都显示 ‹ n/m ›；「↻ 重试」仍只在最后一条
     const sibs = (e.type === 'narration' && e.nid && S.story && S.story.tree)
       ? Tree.siblings(S.story, e.nid) : [];
@@ -42,7 +41,6 @@ import { A } from './core.js';
       nid: e.nid || '',
       kindTag: tag,
       text: e.text || '',
-      reasoning: reasoning,
       // 附件：log 里只存「叫什么、是图还是文件」（图片本体 / 文件正文不进存档），气泡里按名字列一行
       attachments: (Array.isArray(e.attachments) ? e.attachments : [])
         .filter(a => a && a.name)
@@ -72,13 +70,53 @@ import { A } from './core.js';
     return Prefs.effective(S.settings, S.story, 'showReasoning');
   }
 
-  // 工具 / 系统注记：一行纯文本
-  function noteModel(e) {
+  /* ================= 过程折叠：一条回复的思考链 + 工具 / 系统注记 =================
+   * 日志是扁平的（player → tool / tool → narration → tool），呈现层按「一回合」收束成一条：
+   * 遍历时把 tool / system 注记攒起来，遇到 narration 时连同它的 reasoning 一起出一个
+   * process 条目，位置就在正文上方；这段正文之后才落的事后留痕（书记员校对、作画失败）
+   * 也并回同一块 —— 否则它们会各自变成一条孤零零的「已完成」。
+   * 玩家输入 / 画面 / 提案这类条目一出现就收束：没有正文可挂的那段过程单独成块，一条不吞。
+   * 条目内容与原始 log 同序，只是收进三级折叠：已完成 → 思考链 / 工具调用 → 明细。
+   * 明细只到 summary 这一层：存档里 tool 只有 tool / summary / ts（没有入参和返回值），
+   * 完整失败原因在 error 字段，走 title 显示。 */
+  const TOOL_NAMES = {
+    request_image: '作画', update_memory: '记忆', recall_memory: '记忆召回',
+    schedule_once: '定时', email_propose: '邮件', payment_propose: '下单',
+    scribe: '书记员', compress: '压缩', heuristic: '自动回忆',
+    limit: '工具上限', video: '出视频', image: '作画', proposal: '提案', task: '后台任务',
+  };
+
+  function toolItem(t) {
     return {
-      kind: 'note',
-      text: e.type === 'tool' ? (e.summary || e.tool || '工具调用') : (e.text || ''),
+      // 未登记的名字原样显示（新增工具不必先来改这张表，界面也不会露出空白行）
+      name: TOOL_NAMES[t.tool] || String(t.tool || '工具'),
+      summary: String(t.summary || t.text || '').trim(),
+      time: A.fmtTime(t.ts),
+      detail: t.error || '',
     };
   }
+
+  function processModel(anchor, tools, reasoning) {
+    return {
+      kind: 'process',
+      key: processKey(anchor),
+      nid: (anchor && anchor.nid) || '',
+      reasoning: reasoning,
+      tools: tools.map(toolItem),
+    };
+  }
+
+  // 过程条目的 key：单独发号，不能复用 narration 的 key（同一对象会撞号，each 会报警）。
+  // 锚点优先 narration —— 它随条目一起进出窗口，key 的稳定性与旁白气泡同源。
+  const processKeys = new WeakMap();
+  let processKeySeq = 0;
+  function processKey(anchor) {
+    if (!anchor || typeof anchor !== 'object') return 'p' + (++processKeySeq);
+    let k = processKeys.get(anchor);
+    if (k === undefined) { k = 'p' + (++processKeySeq); processKeys.set(anchor, k); }
+    return k;
+  }
+
   // 场景标记行（剧情模式）/ 内联图（chat，无舞台）两条分支
   function imageModel(e) {
     const inline = !!(S.story && S.story.mode === 'chat');
@@ -166,8 +204,6 @@ import { A } from './core.js';
 
   const ENTRY_MODELS = {
     proposal: proposalModel,
-    tool: noteModel,
-    system: noteModel,
     image: imageModel,
     video: videoModel,
     agent: agentModel,
@@ -339,7 +375,47 @@ import { A } from './core.js';
     m.usage = usageView();
     m.compact = compactView();
     const log = story.log || [];
-    log.forEach((e, i) => { m.entries.push(entryModel(e, i)); });
+    // 过程注记先攒后收束（口径见 processModel 上方）：bucket 保序，anchor 定 key，
+    // open 指向「本回合刚出的那块」——它后面的留痕并进去，不再另起一块
+    let bucket = [];
+    let anchor = null;
+    let open = null;
+    function flushLoose() {
+      if (!bucket.length) return;
+      const block = processModel(anchor, bucket, '');
+      bucket = [];
+      anchor = null;
+      m.entries.push(block);
+      open = null;   // 没有正文可挂的过程块到此为止，后面的留痕另起
+    }
+    function flushWithNarration(e) {
+      const think = showReasoning() ? String(e.reasoning || '').trim() : '';
+      const block = processModel(e, bucket, think);
+      bucket = [];
+      anchor = null;
+      m.entries.push(block);
+      open = block;   // 空块先占位：紧接着的事后留痕要并进来，收尾再删空的
+    }
+    log.forEach((e, i) => {
+      if (e && (e.type === 'tool' || e.type === 'system')) {
+        if (open) { open.tools.push(toolItem(e)); return; }
+        if (!anchor) anchor = e;
+        bucket.push(e);
+        return;
+      }
+      if (e && e.type === 'narration') {
+        anchor = e;              // 旁白在场时以它为锚：key 跟正文一起稳定
+        flushWithNarration(e);
+        m.entries.push(entryModel(e, i));
+        return;
+      }
+      flushLoose();
+      open = null;
+      m.entries.push(entryModel(e, i));
+    });
+    flushLoose();
+    // 既没有思考链（关掉时）也没有工具留痕的占位块不画出来——不留空折叠条
+    m.entries = m.entries.filter(x => x.kind !== 'process' || x.reasoning || x.tools.length);
 
     // 剧情模式空档：不自动跑开场，显示「开始第一幕」按钮
     m.openingHint = !S.busy && !S.live && story.mode === 'choice' && !log.length;

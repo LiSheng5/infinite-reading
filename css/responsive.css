@@ -70,6 +70,11 @@
   .shelf-row-more, #shelf-search-clear { min-width: 40px; min-height: 40px; }
 }
 
+/* 过程明细的时间列：窄屏让给摘要——一行中文摘要比「21:35」更值钱，
+   而这三列挤在 390px 里会把摘要折成两行 */
+@media (max-width: 720px) {
+  .process-tool-time { display: none; }
+}
 
 /* 刘海屏 / 手势条：viewport-fit=cover 之后，把内容从安全区里让出来 */
 @supports (padding: env(safe-area-inset-bottom)) {

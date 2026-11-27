@@ -273,21 +273,33 @@
 }
 .proposal-ok { color: var(--accent); border-color: var(--accent-line); }
 
-/* 工具 / 系统提示：一行居中的细字，不做成卡片 */
-.chat-note {
-  align-self: center;
-  font-family: var(--font-ui);
-  font-size: 12px;
+/* 过程折叠：一段回复的思考链与工具 / 系统注记收成一条安静的细行，点开才逐层看。
+   三级沿用思考链的引用块词汇（左细线 + 缩进），不另造一套折叠样式：
+   一级「已完成」→ 二级「思考链 / 工具调用」→ 明细。
+   负下边距抵消 .chat-scroll 的 22px 行距：过程条要贴着正文读成一段，
+   否则看起来像一条独立消息。 */
+.process-block { margin-bottom: -12px; }
+.process-block .reason-panel > .reason-block:last-child { margin-bottom: 0; }
+.process-count {
+  margin-left: 6px;
+  font-size: 11px;
   color: var(--ink-faint);
-  line-height: 1.7;
-  padding: 0;
-  border: none;
-  background: transparent;
-  max-width: 90%;
-  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
+.process-tool {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 3px 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-faint);
+}
+.process-tool + .process-tool { border-top: 1px solid var(--line-soft); }
+.process-tool-name { flex: 0 0 auto; color: var(--ink-dim); }
+.process-tool-sum { flex: 1; min-width: 0; word-break: break-word; }
+.process-tool-time { flex: 0 0 auto; font-size: 11px; font-variant-numeric: tabular-nums; }
 .bubble-tools { display: flex; align-items: center; gap: 9px; margin-top: 10px; flex-wrap: wrap; }
-/* 每回合 token 用量：旁白气泡底部一行小字（非关键提示，与 .chat-note 同档字色）；
+/* 每回合 token 用量：旁白气泡底部一行小字（非关键提示，与 .process-tool 同档字色）；
    悬停 / 长按的 title 里有合计与缓存 / 思考明细 */
 .bubble-usage {
   margin-top: 8px;
@@ -318,10 +330,12 @@
 }
 .reason-toggle:hover { color: var(--accent); }
 .reason-caret { display: inline-block; font-size: 10px; transition: transform var(--m-t-shift-base) var(--ease-out); }
-.reason-block.open .reason-caret { transform: rotate(90deg); }
-/* max-height 不做动画（触发布局）：展开是瞬时撑开 + 透明度过渡 */
+/* 只转自己那颗 caret：过程块是嵌套的，后代选择器会把子块的箭头也一起转过去 */
+.reason-block.open > .reason-toggle .reason-caret { transform: rotate(90deg); }
+/* max-height 不做动画（触发布局）：展开是瞬时撑开 + 透明度过渡。
+   同理只撑自己的面板——一级展开不该把里面收着的「思考链 / 工具调用」也撑开 */
 .reason-panel { max-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--m-dur-fast) var(--ease-out); }
-.reason-block.open .reason-panel { max-height: 60vh; overflow-y: auto; opacity: 1; }
+.reason-block.open > .reason-panel { max-height: 60vh; overflow-y: auto; opacity: 1; }
 .reason-text {
   margin-top: 6px;
   font-family: var(--font-ui);
@@ -334,10 +348,10 @@
 
 /* 流式思考窗：固定小窗，正文开始后卷成一行 */
 .reason-block.reason-live { border-left-color: var(--accent-line); margin-bottom: 12px; }
-.reason-live .reason-panel { max-height: 104px; overflow-y: auto; overscroll-behavior: contain; opacity: 1; }
-.reason-live.collapsed .reason-panel { max-height: 28px; }
+.reason-live > .reason-panel { max-height: 104px; overflow-y: auto; overscroll-behavior: contain; opacity: 1; }
+.reason-live.collapsed > .reason-panel { max-height: 28px; }
 .reason-live.collapsed .reason-text { margin-top: 2px; }
-.reason-live.open .reason-panel { max-height: 42vh; }
+.reason-live.open > .reason-panel { max-height: 42vh; }
 
 /* 剧情模式空档：开场引导（进入故事不自动生成第一幕，点按钮才开始） */
 .opening-hint {
