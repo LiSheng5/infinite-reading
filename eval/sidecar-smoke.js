@@ -17,9 +17,8 @@ const os = require('os');
 const http = require('http');
 const spawn = require('child_process').spawn;
 
-const { check, run, loadEsm } = require('./_harness.js');
+const { check, run, loadEsm, ROOT } = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ir-sidecar-smoke-'));
 const PORT = 4400 + Math.floor(Math.random() * 500);
 
