@@ -13,10 +13,15 @@
 :root {
   color-scheme: light;
 
-  /* 底 · 面 */
-  --bg:            #FFFFFF;   /* 页面与阅读面 */
-  --stage:         #F5F7FA;   /* 舞台底色 */
-  --surface:       #F5F7FA;   /* 卡片、面板、书架行、输入框底 */
+  /* 底 · 面
+     --bg 是全站唯一的那一支白：vite.config.mjs 构建期从这里展开 manifest / 地址栏主题色，
+     所以它必须写具体色值（不能是 var()）；--on-accent / --on-ink / --on-danger 三个「白字」
+     一律派生它 —— 将来把页面调成暖白，只改这一行，蓝底 / 黑底 / 红底上的字跟着走。
+     --surface 是灰面的基值，--stage 只是语义别名（舞台与卡片面同色）。
+     要改其中一支的取值，改基值那一行并在这里补一句为什么不再同色，别去改别名的取值。 */
+  --bg:            #FFFFFF;   /* 页面与阅读面（= --on-* 三支白字的基值） */
+  --stage:         var(--surface);   /* 舞台底色：与卡片面同色，别名 */
+  --surface:       #F5F7FA;   /* 卡片、面板、书架行、输入框底（灰面基值） */
   --surface-2:     #EEF2F7;   /* 抬起来一层：悬停、气泡、弹窗内的次级面 */
 
   /* 线 */
@@ -35,17 +40,17 @@
   --accent-deep:   #1D4ED8;
   --accent-soft:   rgba(37, 99, 235, .10);  /* 选中背景、光晕、mark 高亮底 */
   --accent-line:   rgba(37, 99, 235, .42);
-  --on-accent:     #FFFFFF;
+  --on-accent:     var(--bg);   /* 蓝底上的字：与页面同一支白，见上「底 · 面」 */
 
   /* 主按钮：黑底白字（蓝色不填主按钮，只做强调） */
-  --on-ink:        #FFFFFF;
+  --on-ink:        var(--bg);   /* 黑底上的字：同上 */
 
   /* 危险 */
   --danger:        #C62828;
   --danger-deep:   #A31F1F;
   --danger-soft:   rgba(198, 40, 40, .10);
   --danger-line:   rgba(198, 40, 40, .45);
-  --on-danger:     #FFFFFF;
+  --on-danger:     var(--bg);   /* 红底上的字：同上 */
 
   /* 警示（琥珀）：只给「知情警示」用（如聚合模式的中转提醒），不做装饰色 */
   --warn:          #B45309;
