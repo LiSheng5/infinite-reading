@@ -17,7 +17,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-# 只出多文件站点产物（单文件 dist/ir.html 是给用户手发的，不进镜像）
+# 只出多文件站点产物（单文件 dist/single/index.html 是给用户手发的，不进镜像）
 RUN npm run build:site
 
 FROM nginx:1.27-alpine

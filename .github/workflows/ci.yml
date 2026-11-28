@@ -82,12 +82,13 @@ jobs:
           "
 
       # 单文件产物是发给用户手里的形态，坏了要早知道：跑一遍并检查产物
+      # （对外只有 dist/single/index.html 一个产物名，不再复制第二份）
       - name: 单文件打包冒烟
         run: |
-          node tools/bundle-single-file.mjs
-          test -s dist/ir.html
-          ! grep -qE '<(script|link)[^>]*(src|href)="(css|js|src)/' dist/ir.html
-          ! grep -q '__IR_VERSION__' dist/ir.html
+          npm run build:single
+          test -s dist/single/index.html
+          ! grep -qE '<(script|link)[^>]*(src|href)="(css|js|src)/' dist/single/index.html
+          ! grep -q '__IR_VERSION__' dist/single/index.html
 
   eval:
     name: 离线评测（不花 API）

@@ -22,8 +22,7 @@ npm run dev     # 开发服务器（热更新）
 | 方式 | 命令 / 操作 | 说明 |
 |---|---|---|
 | 多文件产物 | `npm run build:site` → `npm run serve`（`npx serve`，开发期工具，首次需联网） | 与 GitHub Pages / Docker 同一份产物，PWA 可安装。注意 `npx serve` 默认监听**所有网卡**，只想本机访问请用 `启动.bat` 或 `python tools/serve.py`（都只绑回环） |
-| 单文件产物 | `npm run build:single` → 双击 `dist/single/index.html` | `file://` 的真实形态（JS/CSS/图片全内联） |
-| 二次打包 | `npm run bundle` → `dist/ir.html` | 把单文件产物复制成对外发布的名字 |
+| 单文件产物 | `npm run build:single` → 双击 `dist/single/index.html` | `file://` 的真实形态（JS/CSS/图片全内联）。对外只维护这一个产物名，不再复制第二份 |
 | 一键启动 | 双击 `启动.bat`（Windows） | 没有产物会先构建，再起本地服务（Python 优先，退回 `tools/serve.ps1`） |
 
 > ⚠️ `file://` 和 `http://localhost` 是**两套独立的本地存储（IndexedDB / localStorage 都按 origin 隔离）**，开发时固定用其中一种，别来回切。
@@ -52,7 +51,7 @@ manifest.webmanifest / sw.js / src/pwa.js   PWA：清单（颜色字段是 __IR_
 icons/                  应用图标（由 tools/make-icons.mjs 生成，产物随仓库提交）
 Dockerfile / docker-compose.yml / docker/nginx.conf   自托管（纯静态 nginx 托管 dist/site）
 启动.bat                Windows 一键启动（构建 + 本地服务）
-tools/                  构建与验收脚本（版本号同步 sync-version、单文件打包 bundle-single-file、图标生成 make-icons、本地服务器 serve.py / serve.ps1、video-proxy、WCAG 对比度 contrast-check、裸调用检查 check-free-calls（白名单 free-calls-allow.json）、压测树 make-big-tree），不属于运行时代码
+tools/                  构建与验收脚本（版本号同步 sync-version、图标生成 make-icons、本地服务器 serve.py / serve.ps1、video-proxy、WCAG 对比度 contrast-check、裸调用检查 check-free-calls（白名单 free-calls-allow.json）、压测树 make-big-tree），不属于运行时代码
 acceptance/             发布前的人工验收（不进 npm test）：tools/ 下的 Playwright 脚本（截图 / 冒烟 / 动效实测 / 夹具生成）。截图与夹具产物按需生成、不入库（旧版存档与截图基线已清理）
 .github/                CI 与协作模板：workflows/ci.yml（check + eval 两个 job）、pages.yml（发布在线 Demo）、release.yml（打 tag 出包），以及 Issue / PR 模板
 ```

@@ -7,7 +7,7 @@ rem  Why not just double-click index.html? Because file:// and
 rem  http://localhost are two separate data stores, and browsers
 rem  often block direct API calls (CORS) under file://.
 rem  (To hand the game to someone else, use the single-file build:
-rem   npm run bundle -> dist\ir.html, double-click to play.)
+rem   npm run build:single -> dist\single\index.html, double-click to play.)
 rem
 rem  Nothing to install: it runs tools\serve.py when Python is available,
 rem  otherwise the built-in PowerShell server (tools\serve.ps1). Both
