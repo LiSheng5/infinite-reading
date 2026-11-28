@@ -10,3 +10,6 @@ __pycache__/
 
 # 本地旁路服务（sidecar）运行时数据：config.json / token / SQLite / 锁文件
 sidecar/data/
+
+# 实测验收截图（每轮界面校对的一次性取证，不入库）
+.screenshots/
