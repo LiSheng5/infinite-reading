@@ -10,12 +10,17 @@ import { ModelCapabilities as Cap } from '../core/modelCapabilities.ts';   // �
 import { sleep, clone } from '../core/tree.ts';
 import { createConfirmQueue } from '../core/confirmQueue.ts';
 import { errorText, shortError, failureEntry } from '../core/errors.ts';
+import { Context } from '../core/context.ts';   // 提示词共用片段（JSON_ONLY / WORLD_CARD_JSON）
 import { applyPaused as syncPausedAttr } from '../ui/motion.js';
 import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopModal } from '../ui/modalHost.js';
 
   const $ = s => document.querySelector(s);
 
   /* ================= 默认值与提示词 ================= */
+
+  // 书记员提示词里的两段共用片段：定义在 src/core/context.ts（与画师 / 整理提示词同一份）。
+  // JSON_ONLY 是「只输出一个 JSON 对象」那句收尾；WORLD_CARD_JSON 是世界状态卡的骨架。
+  const { JSON_ONLY, WORLD_CARD_JSON } = Context;
 
   const STYLE_PRESETS = {
     anime: 'anime style, cel shading, soft glow, detailed background illustration, high quality',
@@ -51,8 +56,8 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
 
   const SCRIBE_SYSTEM = [
     '你是这部视觉小说的「书记员」。读当前世界状态卡与最近剧情，重写整张卡：修正越写越偏的人物 / 时间 / 地点，补上尚未回收的伏笔，去掉已了结的。',
-    '只输出一个 JSON 对象（禁止多余文字）：',
-    '{"world":{"place":"","time":"","characters":[{"name":"","presence":"","personality":"","speech":""}],"threads":["未回收伏笔"],"relationship":{"stage":"关系阶段","bonds":["关系纽带"],"notes":"关系备注"},"scene":""},"profile":[{"text":"玩家信息","kind":"fact|preference|taboo"}],"diff":["相对上一版的事实变更，一行一条"]}',
+    JSON_ONLY,
+    '{"world":' + WORLD_CARD_JSON + ',"profile":[{"text":"玩家信息","kind":"fact|preference|taboo"}],"diff":["相对上一版的事实变更，一行一条"]}',
     '规则：relationship 记「你们之间发生了什么」（阶段 / 纽带 / 备注），随剧情推进维护，没有变化就原样给出；若给了「[用户画像] 请提取」段落，再顺手判断玩家有没有值得长期记住的信息（fact 事实 / preference 偏好 / taboo 忌讳），每轮最多 3 条、同类只留最新的一条，没有就省略 profile；若写明「未开启」，不要输出 profile。',
     '不要凭空编造剧情里没有的信息；人物 note 字段不确定就省略，客户端不会覆盖用户手改的备注。',
   ].join('\n');
@@ -60,22 +65,22 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
   // 书记员双职：一次调用同时「压缩旧回合 → 场景摘要」+「重写世界状态卡」
   const SCRIBE_COMPRESS_SYSTEM = [
     '你是这部视觉小说的「书记员」。一次任务做三件事：① 把给定的旧回合压成场景摘要；② 校对世界状态卡（修正越写越偏的人物 / 时间 / 地点，补上未回收的伏笔，去掉已了结的）；③ 若给了「[用户画像] 请提取」段落，顺手提取玩家值得长期记住的信息。',
-    '只输出一个 JSON 对象（禁止多余文字）：',
-    '{"world":{"place":"","time":"","characters":[{"name":"","presence":"","personality":"","speech":""}],"threads":["未回收伏笔"],"relationship":{"stage":"关系阶段","bonds":["关系纽带"],"notes":"关系备注"},"scene":""},"summaries":["【第N幕】地点｜时间｜在场｜发生｜伏笔：埋下/回收…"],"profile":[{"text":"玩家信息","kind":"fact|preference|taboo"}],"diff":["相对上一版的事实变更，一行一条"]}',
+    JSON_ONLY,
+    '{"world":' + WORLD_CARD_JSON + ',"summaries":["【第N幕】地点｜时间｜在场｜发生｜伏笔：埋下/回收…"],"profile":[{"text":"玩家信息","kind":"fact|preference|taboo"}],"diff":["相对上一版的事实变更，一行一条"]}',
     '规则：summaries 按给定幕序逐幕一条，用固定槽位，伏笔显式标记「埋下 / 回收」；world 为整卡重写（未变化也原样给出），relationship 记「你们之间发生了什么」；profile 每轮最多 3 条、同类只留最新的一条，没写「请提取」就不要输出 profile；不要凭空编造剧情里没有的信息；人物 note 不确定就省略。',
   ].join('\n');
 
   // 滚动风格摘要：书记员顺手更新（真实模式）
   const SCRIBE_ROLLING_SYSTEM = [
     '你是这部视觉小说的「书记员」。根据刚出的这张图与现有摘要，更新「滚动风格摘要」（视觉设定卡未锚定时的自动画风锚）。',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"style":"风格倾向（英文关键词为主，逗号分隔）","scenes":"常见场景（中文短语，最多 3 条，用；分隔）","wardrobe":"人物服饰元素（中文，最多 3 条，用；分隔）"}',
     '规则：保留仍然有效的旧内容，合并新信息并去重；把不可靠的内容丢掉；没把握的字段沿用旧值，不要编造。',
   ].join('\n');
 
   const DRAFT_SYSTEM = [
     '你是视觉小说的策划。按给定的一句话主题，起草一份开局设定。',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"world":"世界观两三句","characters":[{"name":"角色名","personality":"性格","speech":"说话方式"}],"role":"玩家的角色，一两句","styleTone":"画面与文字的基调，一句中文（可含画风关键词）","development":"建议的初始发展，一句"}',
     'rules：角色 2~4 个；全部用中文；不要与主题无关的内容。',
   ].join('\n');

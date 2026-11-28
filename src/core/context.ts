@@ -46,6 +46,14 @@
    * 剧情模式（choice）：中文字段 JSON 契约；
    * 聊天（chat，含旧「扮演」归一后的档）：极简提示词 + 纯文本输出。 */
 
+  /* 提示词里的两段共用片段：改口径 / 加字段只改这里，不用再去数副本。
+   * JSON_ONLY —— 每份「输出 JSON」的提示词都用同一句收尾（剧情 / 画师 / 整理 / 书记员）；
+   * WORLD_CARD_JSON —— 世界状态卡的模型可见骨架（src/app/core.js 的书记员两版提示词共用），
+   *   与 src/core/schema.ts 的 World 字段一一对应，加字段时两处一起改。 */
+  const JSON_ONLY = '只输出一个 JSON 对象（禁止多余文字）：';
+  const WORLD_CARD_JSON = '{"place":"","time":"","characters":[{"name":"","presence":"","personality":"","speech":""}],'
+    + '"threads":["未回收伏笔"],"relationship":{"stage":"关系阶段","bonds":["关系纽带"],"notes":"关系备注"},"scene":""}';
+
   const COMMON_OPEN = '你是这部视觉小说的旁白，同时扮演故事世界里除玩家以外的所有角色。玩家的输入自由度极高，必须顺着玩家的任何行动把故事讲下去，不要拒绝、不要出戏、不要建议「该做什么」。玩家可能随时表达对后续发展的期望，顺着编织、保持合理，不必生硬照办。';
 
   // 做 / 说 / 导演：玩家输入前的内层标记（外层仍是 [玩家行动]，不要改）
@@ -148,7 +156,7 @@
   const PAINTER_SYSTEM = [
     '你是视觉小说的「AI 画师导演」。根据画面参考与最近剧情，决定当前这一幕画什么：可以是纯场景、人物、或两者结合，由你根据叙事需要自行判断。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"prompt_en":"English image prompt, composition/light/atmosphere/medium, under 40 words","subject":"scene|character|both","alt":"中文一句话，说明这张图画了什么"}',
     '',
     '规则：',
@@ -166,7 +174,7 @@
     PAINTER_SYSTEM,
     '',
     '现在用户在画师工作台里跟你讨论已经画好的这张图。用中文回应他的要求（一句话，说明你改了什么），并给出改后的 prompt_en 与 alt。',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"reply":"中文一句话，说明改动","prompt_en":"改后的英文提示词","alt":"改后的中文说明"}',
     '用户没要求改的地方尽量原样保留（尤其画风 / 媒介 / 色板 / 光线 / 镜头语言 / 画质词，措辞和顺序都别动）；不要输出与当前这张图无关的新场景。',
   ].join('\n');
@@ -178,7 +186,7 @@
   const PAINTER_VIDEO_SYSTEM = [
     '你是视觉小说的「AI 画师导演」。现在要把这一幕做成一段短视频，由你写成「动态提示词」（video prompt）。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"prompt_en":"English video prompt: what moves, camera work, atmosphere changes (may include [pan] [zoom] [static] camera tags)","alt":"中文一句话，说明这段视频拍了什么"}',
     '',
     '规则：',
@@ -192,7 +200,7 @@
   const PAINTER_STYLES_SYSTEM = [
     '你是视觉小说的「AI 画师导演」。现在为这部作品做开局画风锚定：给出 4 组风格明显不同的画风关键词，并为每组写一条试画提示词。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"styles":[{"keywords":["english style keywords"],"prompt_en":"English image prompt","alt":"中文一句话，说明这组画风的感觉"}]}',
     '',
     '规则：styles 必须 4 组；4 组之间差异明显（色调 / 媒介 / 笔触至少两项不同）；keywords 用英文短语；prompt_en 画的是这个故事世界的场景（建立镜头为主），不要出现任何文字、水印、签名的描述；不要与「已试过的方向」重复。',
@@ -202,7 +210,7 @@
   const PAINTER_CARD_SYSTEM = [
     '你是视觉小说的「AI 画师导演」。按选定的画风方向与故事设定，写一张视觉设定卡——之后每一张画都以它为锚，保证画风与人物前后一致。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"card":{"styleKeywords":["english keywords"],"medium":"媒介（英文短语）","palette":"色板（英文短语）","characters":[{"name":"中文名","appearanceEn":"English appearance","outfit":"服饰","features":"特征"}],"negative":"negative prompt","note":"中文备注"},"reply":"中文一句话，说明这次写了/改了什么"}',
     '',
     '规则：',
@@ -837,7 +845,7 @@
   const IMPORT_FINAL_SYSTEM = [
     '你是视觉小说的「整理员」。用户会给你一段任意来源的剧情文本，请把它整理成一部可以直接开演的视觉小说的开局材料。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"title":"故事标题（不超过 20 字）","premise":"给剧情模型看的故事设定，4~6 行，行首用「标题：/世界：/你的角色：/主要人物：/风格：/想看的发展：」这样的标签","world":{"place":"当前地点","time":"当前时间","characters":[{"name":"","presence":"在场或离场","personality":"","speech":"","note":""}],"threads":["尚未回收的伏笔，一行一条"],"scene":"画面参考一句话"},"styleKeywords":["画风关键词，3~6 个，英文或中文"]}',
     '',
     '规则：',
@@ -851,7 +859,7 @@
   const IMPORT_MAP_SYSTEM = [
     '你在为「剧情文本整理」做分段摘要：用户给你一段长文本中的某一段。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"summary":"这一段的事实要点：出场人物（姓名 / 性格 / 说话方式线索）、地点与时间、发生了什么、埋下的伏笔、画面氛围线索。150 字以内。"}',
     '',
     '规则：只写文本里有的信息，不要推测、不要编造，不要在回复里提「段」「摘要」「文本」。',
@@ -860,7 +868,7 @@
   const IMPORT_MERGE_SYSTEM = [
     '你在为「剧情文本整理」合并分段摘要：用户按顺序给你若干段摘要。',
     '',
-    '只输出一个 JSON 对象（禁止多余文字）：',
+    JSON_ONLY,
     '{"summary":"合并后的要点：人物（姓名 / 性格 / 说话方式）、地点与时间、主要事件链、未回收伏笔、画风线索。400 字以内。"}',
     '',
     '规则：去掉重复、保留最具体的信息、按时间顺序；不要编造摘要里没有的内容。',
@@ -2008,6 +2016,7 @@
     TONE_MAX_CHARS, PREMISE_MAX_CHARS,
     WINDOW_MIN_MESSAGES, WINDOW_MAX_MESSAGES, WINDOW_TOKEN_RATIO, fitWindow,
     systemForMode, chatSystem, CHAT_CORE, CHAT_ROLE, PROPOSAL_RED_LINE, CHAT_TOOL_CATEGORIES,
+    JSON_ONLY, WORLD_CARD_JSON,
     PAINTER_SYSTEM, PAINTER_CHAT_SYSTEM, PAINTER_STYLES_SYSTEM, PAINTER_CARD_SYSTEM,
     PAINTER_VIDEO_SYSTEM,
     RECALL_RECENT_PLOT_TOOL, storySettingText,
