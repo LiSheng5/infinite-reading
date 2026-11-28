@@ -364,7 +364,9 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 
 聊天有卡（`story.characterCard`）时额外常驻角色卡与关系记忆（`characterCardText` / `relationshipBlock`）；无卡的聊天与剧情模式不常驻，避免涨预算。
 
-**用量指示器**（对话输入区常驻）：只读，与压缩判定同源——`src/core/ctxusage.ts` 用 `estimateTokensOf(assembleAI1(story, '', opts))` 估算「下一轮请求」的 token、用 `compressThreshold(window)` 取自动压缩线（不另写一套估算、不硬编码比例），组装选项走 `src/app/round.js` 的 `buildAssembleOpts` dry 口径（不写回合字段、不消费 🧠 一次性开关、不触发会改 story 的压缩）。估算失败界面显示「—」，原因走 `reportBackgroundFailure` 留 console。气泡里另列**分层明细**（系统提示 / 常驻设定 / 前情摘要 / 工具说明 / 历史对话 / 本轮输入）：`assembleAI1` 的可选 `opts.trace` 只记录每层占 `messages` 的下标区间，不传时返回值、顺序与性能不变；各层 token 由 `estimateTokensOf` 的**前缀差分**摊分（`C(to) − C(from)`），相邻层首尾相接，因此各层之和恒等于整体估算，估算仍只有一套。
+**用量指示器**（对话输入区常驻）：入口是一枚 34px 的**圆环**（弧长 = 占窗口比例，中心是百分比；10% 以下补一位小数，**不到 0.1% 一律写「≈0%」**——一位小数会把 0.05% 进位成 0.1%，1M 窗口下刚开局正好是这个量级，写 0.1% 等于骗人），点按 / 键盘聚焦展开**明细面板**（非模态，Esc 或点外面关）。只读，与压缩判定同源——`src/core/ctxusage.ts` 用 `estimateTokensOf(assembleAI1(story, '', opts))` 估算「下一轮请求」的 token、用 `compressThreshold(window)` 取自动压缩线（不另写一套估算、不硬编码比例），组装选项走 `src/app/round.js` 的 `buildAssembleOpts` dry 口径（不写回合字段、不消费 🧠 一次性开关、不触发会改 story 的压缩）。估算失败界面显示「—」，原因走 `reportBackgroundFailure` 留 console。
+
+面板里**只有一个百分比**：抬头大字与圆环都是「占窗口」，回答「还剩多少到压缩线」；分段条也按窗口画，底槽剩下的就是余量。图例每一行只报**绝对 token**（各层各占多少），不再给每行百分比——两种口径都试过：按「占已用」算各行必然加起来 100%，和抬头那个「已用 0.1%」摆在一起谁也读不通；按「占窗口」算，1M 这类大窗口下每层只剩 0.0x%，同样读不出东西。分层明细（系统提示 / 常驻设定 / 前情摘要 / 工具说明 / 历史对话 / 本轮输入）里**没有占用的层不出现**——没装工具就没有「工具说明」这一行，不留空行：`assembleAI1` 的可选 `opts.trace` 只记录每层占 `messages` 的下标区间，不传时返回值、顺序与性能不变；各层 token 由 `estimateTokensOf` 的**前缀差分**摊分（`C(to) − C(from)`），相邻层首尾相接，因此各层之和恒等于整体估算，估算仍只有一套。分层色只在 `css/tokens.css` 的 `--ctx-*` 定义（复用既有色值，不引入新色相）。
 
 **手动压缩与树**（回合之外，head 已 `sealed`）：压缩成功后必须 `Tree.resyncHead(story)` 再 `saveAll()`——它在 `resyncState` 之外，还按当前 `messages` 重算 head 的 `msgFloor / msgSnap`；否则切分支 / 重进故事会按旧窗口展开，把已压进摘要的消息重新塞回请求。`resyncHead` 只改 head，head 不是叶子时禁止手动压缩（后代各自持有自己的 State 与窗口）。留痕条目走 `Tree.pushLate`，不走 `story.log.push`。
 

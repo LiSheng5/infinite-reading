@@ -472,57 +472,48 @@
   color: var(--on-accent);
   text-align: center;
 }
-/* ---------- 上下文用量指示器（输入区常驻，只读） ----------
-   级别色走令牌（ok=accent / warn / over=danger），窄屏只让文字缩略省略，
-   「灵感」「更多功能」不缩（flex: none），气泡朝上弹（键盘 / 底部系统栏遮不住）。 */
-.ctx-usage { position: relative; display: inline-flex; min-width: 0; flex: 0 1 auto; }
-.ctx-meter-btn {
-  display: inline-flex; align-items: center;
-  min-width: 0;
-  font-family: var(--font-ui);
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--ink-dim);
+/* ---------- 上下文用量（输入区常驻，只读） ----------
+   入口是一枚圆环：弧长 = 占比，中心是整数百分比，点按 / 聚焦朝上弹明细面板。
+   圆环不参与缩略（flex: none），面板宽度跟视口收；触屏可点区在 responsive.css 抬到 44px。 */
+.ctx-usage { position: relative; display: inline-flex; flex: none; }
+.ctx-ring-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px;
+  padding: 0;
   background: transparent;
   border: none;
-  border-radius: 6px;
-  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--ink-faint);
   cursor: pointer;
-  transition: color var(--m-t-color-fast) var(--ease-out), background-color var(--m-t-color-fast) var(--ease-out);
 }
-.ctx-meter-btn:hover { background: var(--accent-soft); }
-.ctx-meter { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.ctx-bar {
-  position: relative;
-  flex: none;
-  width: 56px; height: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.ctx-bar-fill {
-  position: absolute; left: 0; top: 0; bottom: 0;
-  border-radius: 999px;
-  background: var(--accent);
-}
-.ctx-bar-fill.is-warn { background: var(--warn); }
-.ctx-bar-fill.is-over { background: var(--danger); }
-.ctx-bar-tick {
-  position: absolute; top: -2px; bottom: -2px;
-  width: 2px; margin-left: -1px;
-  border-radius: 3px;
-  background: var(--line-strong);
-}
-.ctx-meter-text {
-  min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* 悬停只加深环身，不铺底色：铺底色会把这个小圆变成一个「实心徽章」，环的形态就没了 */
+.ctx-ring-btn:hover .ctx-ring-track { stroke: var(--line-strong); }
+.ctx-ring { position: relative; display: block; width: 34px; height: 34px; }
+.ctx-ring-svg { display: block; width: 100%; height: 100%; }
+.ctx-ring-track { fill: none; stroke: var(--line); stroke-width: 3.4; transition: stroke var(--m-t-color-fast) var(--ease-out); }
+.ctx-ring-arc { fill: none; stroke: var(--accent); stroke-width: 3.4; stroke-linecap: round; }
+.ctx-ring-arc.is-warn { stroke: var(--warn); }
+.ctx-ring-arc.is-over { stroke: var(--danger); }
+.ctx-ring-num {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -.02em;
   color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
-.ctx-meter-text.is-ok { color: var(--accent); }
-.ctx-meter-text.is-warn { color: var(--warn); }
-.ctx-meter-text.is-over { color: var(--danger); }
-.ctx-bubble {
-  position: absolute; right: 0; bottom: calc(100% + 6px);
-  width: min(300px, calc(100vw - 32px));
+/* 四个字符（≈0% / 100%）在 34px 环里会顶到内圈：只把这一档压小半号，短标签保持原字号 */
+.ctx-ring-num.is-tight { font-size: 8px; letter-spacing: -.04em; }
+/* 明细面板：非模态（不进弹窗栈、不挡输入），Esc / 点外面关。 */
+.ctx-panel {
+  position: absolute; right: 0; bottom: calc(100% + 8px);
+  width: min(324px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -530,42 +521,88 @@
   padding: 12px 14px;
   z-index: 40;
   font-family: var(--font-ui);
-  font-size: 12.5px;
-  line-height: 1.75;
+  font-size: 12px;
+  line-height: 1.6;
   text-align: left;
   animation: var(--an-fadeIn) var(--m-dur-fast) var(--ease-out) both;
 }
-.ctx-bubble p { margin: 0 0 6px; color: var(--ink); }
-.ctx-bubble p:last-child { margin-bottom: 0; }
-.ctx-bubble .ctx-bubble-usage,
-.ctx-bubble .ctx-bubble-note { color: var(--ink-dim); }
-/* 分层明细：标题下每层一行（名称 / 占整体的细条 / token 数）；只读展示，无动效 */
-.ctx-layers {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+.ctx-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ctx-panel-title { color: var(--ink-dim); }
+.ctx-panel-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color var(--m-t-color-fast) var(--ease-out), background-color var(--m-t-color-fast) var(--ease-out);
 }
-.ctx-bubble .ctx-layers-title { margin: 0 0 4px; color: var(--ink-dim); }
-.ctx-layer { display: flex; align-items: center; gap: 8px; }
-.ctx-layer-label { flex: none; width: 56px; color: var(--ink-dim); }
-.ctx-layer-track {
-  flex: 1; min-width: 0;
-  height: 3px;
+.ctx-panel-close:hover { color: var(--ink); background: var(--surface-2); }
+.ctx-panel-close .ic { width: 14px; height: 14px; }
+/* 抬头：大字百分比 + 已使用量（一位小数的 K / M，与圆环中心同一量级） */
+.ctx-panel-headline { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 10px; }
+.ctx-panel-pct {
+  font-size: 26px; font-weight: 600; line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ctx-panel-pct.is-warn { color: var(--warn); }
+.ctx-panel-pct.is-over { color: var(--danger); }
+.ctx-panel-used { font-size: 11.5px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+/* 分段条：每段宽度 = 该层 / 窗口；底槽露出来的部分就是「还没用到的余量」。
+   min-width 2px 是给 0.1% 这种细到看不见的层留的可读下限（叠起来仍远小于 100%）。 */
+.ctx-seg-bar {
+  position: relative;
+  display: flex;
+  height: 6px;
+  margin: 0 0 10px;
   border-radius: 999px;
   background: var(--surface-2);
   overflow: hidden;
 }
-.ctx-layer-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
-.ctx-layer-num { flex: none; min-width: 52px; text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
-/* 气泡底部的手动压缩按钮：整行按钮（置灰走 .ui-btn:disabled）；不可用原因一行小字。
-   触屏高度跟随 responsive.css 的 .ui-btn 44px 规则，气泡朝上弹（键盘 / 底部系统栏遮不住）。 */
-.ctx-bubble-foot { margin-top: 10px; }
+.ctx-seg { min-width: 2px; height: 100%; }
+.ctx-seg-tick {
+  position: absolute; top: 0; bottom: 0;
+  width: 1px; margin-left: -1px;
+  background: var(--line-strong);
+}
+/* 图例：圆点 + 名称 + 相对大小的细条 + token 数（只报绝对数，不给百分比） */
+.ctx-legend-title { margin: 0 0 5px; font-size: 11px; color: var(--ink-faint); }
+.ctx-legend { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 4px; }
+.ctx-legend-row { display: flex; align-items: center; gap: 8px; }
+.ctx-dot { flex: none; width: 7px; height: 7px; border-radius: 999px; }
+.ctx-legend-name {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--ink);
+}
+.ctx-legend-track {
+  flex: none;
+  width: 34px; height: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ctx-legend-fill { display: block; height: 100%; border-radius: 999px; }
+.ctx-legend-val { flex: none; min-width: 34px; text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.ctx-seg[data-layer="system"], .ctx-dot[data-layer="system"], .ctx-legend-fill[data-layer="system"] { background: var(--ctx-system); }
+.ctx-seg[data-layer="persistent"], .ctx-dot[data-layer="persistent"], .ctx-legend-fill[data-layer="persistent"] { background: var(--ctx-persistent); }
+.ctx-seg[data-layer="summary"], .ctx-dot[data-layer="summary"], .ctx-legend-fill[data-layer="summary"] { background: var(--ctx-summary); }
+.ctx-seg[data-layer="tools"], .ctx-dot[data-layer="tools"], .ctx-legend-fill[data-layer="tools"] { background: var(--ctx-tools); }
+.ctx-seg[data-layer="history"], .ctx-dot[data-layer="history"], .ctx-legend-fill[data-layer="history"] { background: var(--ctx-history); }
+.ctx-seg[data-layer="user"], .ctx-dot[data-layer="user"], .ctx-legend-fill[data-layer="user"] { background: var(--ctx-user); }
+/* 脚注：压缩线 / 估算口径 / 上一轮实报（都是解释性小字，不抢抬头） */
+.ctx-panel-note { margin: 0; font-size: 11px; line-height: 1.6; color: var(--ink-faint); }
+.ctx-panel-note + .ctx-panel-note { margin-top: 2px; }
+.ctx-panel-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .ctx-compact-btn {
   width: 100%;
   justify-content: center;
   font-size: 12.5px;
 }
-.ctx-bubble .ctx-bubble-reason { margin: 6px 0 0; color: var(--ink-dim); }
+.ctx-panel-reason { margin: 6px 0 0; font-size: 11px; color: var(--ink-faint); }
 
 /* 历史位置提示条（#history-bar，在 composer 里、输入行之上）：head 不是叶子时提醒「继续发送会创建新分支」 */
 .history-bar {

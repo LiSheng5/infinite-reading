@@ -140,53 +140,83 @@
         <Icon name="bulb" class="ic-l" /><span>灵感</span><span id="inspiration-count" class="badge" class:hidden={!read.chat.inspiration}>{read.chat.inspirationCount}</span>
       </button>
       <span class="composer-spacer"></span>
-      <!-- 上下文用量指示器（常驻，只读）：细进度条 + 文字，点按 / 聚焦弹出说明气泡（非模态） -->
+      <!-- 上下文用量（常驻，只读）：圆环进度 + 中心百分比，点按 / 聚焦展开明细面板（非模态） -->
       {#if read.chat.usage}
         {@const u = read.chat.usage}
         <div class="ctx-usage">
-          <button type="button" class="ctx-meter-btn" aria-expanded={usageOpen}
+          <button type="button" class="ctx-ring-btn" aria-expanded={usageOpen}
+                  aria-label={'上下文用量：' + u.pctText}
+                  title={u.windowKnown
+                    ? ('上下文用量：' + u.pctText + '（' + u.usedLine + '）')
+                    : ('上下文用量：' + u.usedLine)}
                   onclick={toggleUsage} onfocus={focusUsage}>
-            <span class="ctx-meter" role="meter" aria-valuemin="0"
-                  aria-valuemax={u.windowKnown ? u.window : Math.max(u.tokens, 1)}
-                  aria-valuenow={u.tokens} aria-valuetext={u.valuetext}>
-              {#if u.windowKnown}
-                <!-- 阈值刻度线：位置 = 自动压缩线 / 窗口（与压缩判定同一个数，不写死比例） -->
-                <span class="ctx-bar" aria-hidden="true">
-                  <span class="ctx-bar-fill" class:is-warn={u.level === 'warn'} class:is-over={u.level === 'over'} style:width={u.barPct + '%'}></span>
-                  <span class="ctx-bar-tick" style:left={u.tickPct + '%'}></span>
-                </span>
-              {/if}
-              <!-- 级别不只靠颜色：warn / over 换图标 + 前缀词（近压缩线 / 将自动压缩） -->
-              {#if u.level === 'warn' || u.level === 'over'}<Icon name="warn" />{/if}
-              <span class="ctx-meter-text" class:is-ok={u.level === 'ok'} class:is-warn={u.level === 'warn'} class:is-over={u.level === 'over'}>{u.text}</span>
+            <span class="ctx-ring" role="meter" aria-valuemin="0"
+                  aria-valuemax={u.windowKnown ? 100 : Math.max(u.tokens, 1)}
+                  aria-valuenow={u.windowKnown ? u.barPct : u.tokens} aria-valuetext={u.valuetext}>
+              <svg class="ctx-ring-svg" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+                <circle class="ctx-ring-track" cx="18" cy="18" r="16"></circle>
+                {#if u.windowKnown}
+                  <!-- 弧长本身就是占比：用量表达不只靠颜色，色相只是加重语气 -->
+                  <circle class="ctx-ring-arc" class:is-warn={u.level === 'warn'} class:is-over={u.level === 'over'}
+                          cx="18" cy="18" r="16" pathLength="100" transform="rotate(-90 18 18)"
+                          stroke-dasharray={u.barPct + ' 100'}></circle>
+                {/if}
+              </svg>
+              <span class="ctx-ring-num" class:is-tight={u.pctLabelTight}>{u.pctLabel}</span>
             </span>
           </button>
           {#if usageOpen}
-            <div class="ctx-bubble">
-              <p class="ctx-bubble-main">{u.error ? '这次估算没算出来，原因已留在浏览器控制台。' : u.detail}</p>
-              {#if u.lastUsage}<p class="ctx-bubble-usage">{u.lastUsage}</p>{/if}
-              {#if !u.error}<p class="ctx-bubble-note">估算值不含你还没输入的那一句，与实际发送略有偏差。</p>{/if}
-              <!-- 分层明细（点开气泡才看）：各层 token 之和等于上面的整体估算；拿不到 trace 就不显示 -->
-              {#if !u.error && u.layers && u.layers.length}
-                <div class="ctx-layers" role="group" aria-label="上下文分层明细">
-                  <p class="ctx-layers-title">分层明细（估算）</p>
-                  {#each u.layers as l (l.key)}
-                    <div class="ctx-layer">
-                      <span class="ctx-layer-label">{l.label}</span>
-                      <span class="ctx-layer-track" aria-hidden="true"><span class="ctx-layer-fill" style:width={l.pct + '%'}></span></span>
-                      <span class="ctx-layer-num">{l.tokens}</span>
-                    </div>
-                  {/each}
-                </div>
+            <div class="ctx-panel" role="group" aria-label="上下文用量明细">
+              <div class="ctx-panel-head">
+                <span class="ctx-panel-title">上下文用量</span>
+                <button type="button" class="ctx-panel-close" aria-label="关闭上下文用量" onclick={toggleUsage}>
+                  <Icon name="x" />
+                </button>
+              </div>
+              {#if u.error}
+                <p class="ctx-panel-note">这次估算没算出来，原因已留在浏览器控制台。</p>
+              {:else}
+                <p class="ctx-panel-headline">
+                  <span class="ctx-panel-pct" class:is-warn={u.level === 'warn'} class:is-over={u.level === 'over'}>{u.pctText}</span>
+                  <span class="ctx-panel-used">{u.usedLine}</span>
+                </p>
+                {#if u.windowKnown}
+                  <!-- 分段条：每段的宽度 = 该层 token / 窗口（与图例同一个来源，加起来就是上面的百分比） -->
+                  <div class="ctx-seg-bar" aria-hidden="true">
+                    {#each u.segments as s (s.key)}
+                      <span class="ctx-seg" data-layer={s.key} style:width={s.width + '%'}></span>
+                    {/each}
+                    <!-- 自动压缩线：位置 = 阈值 / 窗口（与压缩判定同一个数，不写死比例） -->
+                    <span class="ctx-seg-tick" style:left={u.tickPct + '%'}></span>
+                  </div>
+                {/if}
+                {#if u.layers.length}
+                  <!-- 图例：名称 + 各层 token（不给百分比，见 readmodel 里的口径说明）；
+                       细条只表示相对大小，不当数字读。没有占用的层已被数据层滤掉，不留空行 -->
+                  <p class="ctx-legend-title">各层占用（token）</p>
+                  <ul class="ctx-legend">
+                    {#each u.layers as l (l.key)}
+                      <li class="ctx-legend-row">
+                        <span class="ctx-dot" data-layer={l.key} aria-hidden="true"></span>
+                        <span class="ctx-legend-name">{l.label}</span>
+                        <span class="ctx-legend-track" aria-hidden="true"><span class="ctx-legend-fill" data-layer={l.key} style:width={l.share + '%'}></span></span>
+                        <span class="ctx-legend-val">{l.tokens}</span>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+                <p class="ctx-panel-note">{u.detail}</p>
+                <p class="ctx-panel-note">{u.note}</p>
+                {#if u.lastUsage}<p class="ctx-panel-note">{u.lastUsage}</p>{/if}
               {/if}
               <!-- 手动压缩按钮：路径随书记员可用性标注；不可用置灰并在下方写明原因 -->
               {#if read.chat.compact}
                 {@const c = read.chat.compact}
-                <div class="ctx-bubble-foot">
+                <div class="ctx-panel-foot">
                   <button type="button" class="ui-btn ctx-compact-btn" disabled={c.disabled} onclick={runCompact}>
                     {#if c.running}压缩中…{:else}压缩较早的对话（{c.scribe ? '书记员' : '本地摘要，质量较低'}）{/if}
                   </button>
-                  {#if c.disabled && !c.running && c.reason}<p class="ctx-bubble-reason">{c.reason}</p>{/if}
+                  {#if c.disabled && !c.running && c.reason}<p class="ctx-panel-reason">{c.reason}</p>{/if}
                 </div>
               {/if}
             </div>

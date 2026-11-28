@@ -263,12 +263,16 @@ import { A } from './core.js';
   }
 
   /* ================= 上下文用量指示器（只读；估算与实发同源） =================
-   * 数据在 app 层算好随 chat 模型推给组件（read.svelte.js 的 chat.usage）：tokens / 阈值
-   * 都来自 src/core/ctxusage.ts（estimateTokensOf(assembleAI1) 与 compressThreshold），
-   * 不另写一套估算。零副作用：只走 buildAssembleOpts 的 dry 路径——不写回合字段、
-   * 不消费 🧠 一次性开关、不触发会改 story 的预算压缩。
+   * 入口是输入区的圆环，点开是明细面板；数据在 app 层算好随 chat 模型推给组件
+   * （read.svelte.js 的 chat.usage）：tokens / 阈值都来自 src/core/ctxusage.ts
+   * （estimateTokensOf(assembleAI1) 与 compressThreshold），不另写一套估算。
+   * 零副作用：只走 buildAssembleOpts 的 dry 路径——不写回合字段、不消费 🧠 一次性开关、
+   * 不触发会改 story 的预算压缩。
    * 流式（S.busy / S.live）期间不重算，保持上一次的值，回合结束（postTurn → renderChat）
-   * 才更新；key（故事 / head / 条数 / 窗口 / 工具画像签名）没变就复用上次的模型。 */
+   * 才更新；key（故事 / head / 条数 / 窗口 / 工具画像签名）没变就复用上次的模型。
+   * 百分比只有一处：抬头与圆环的「占窗口」。图例报绝对 token（各层各占多少），
+   * 不再给每行百分比——「占已用」会让各行加起来 100%、和抬头的小数字打架，
+   * 「占窗口」在 1M 这类大窗口下每层又只剩 0.0x%，两种都给不出可读的数。 */
 
   const fmtK = (n) => {
     const v = Math.round(+n || 0);
@@ -276,6 +280,26 @@ import { A } from './core.js';
     return (Math.round(v / 100) / 10) + 'k';   // 一位小数（12.3k），整数不带 .0（128k）
   };
   const fmtNum = (n) => Number(Math.round(+n || 0)).toLocaleString('en-US');
+
+  /* 面板里的「已使用 / 窗口」用大写 K / M（171.2K、128K、1M）：和圆环中心的百分比一样
+   * 一眼能对上是哪个量级。不足 1000 直接给原数——「0.9K」比 900 更难读。
+   * 整数不带 .0（128K 而不是 128.0K），与参考面板的写法一致。 */
+  const fmtSize = (n) => {
+    const v = Math.round(+n || 0);
+    if (v < 1000) return String(v);
+    if (v >= 1000000) return Math.round(v / 100000) / 10 + 'M';
+    const k = Math.round(v / 100) / 10;
+    return (Number.isInteger(k) ? String(k) : k.toFixed(1)) + 'K';
+  };
+  /* 百分比：一位小数、整数不带 .0（17.1% / 4%）；入参是「占比」不是百分数 */
+  const fmtPct = (r) => {
+    const v = Math.round((+r || 0) * 1000) / 10;
+    return (Number.isInteger(v) ? String(v) : v.toFixed(1)) + '%';
+  };
+  /* 用量百分比专用：**不到 0.1% 一律写「≈0%」**。一位小数会把 0.05% 四舍五入成 0.1%
+   * （涨了一倍），而 1M 窗口下刚开局就是这个量级——写 0.1% 等于骗人，写 0.0% 又像是没算。
+   * 「≈0%」正好：确实很小，但也确实不是零。 */
+  const fmtPctUsage = (r) => ((+r || 0) * 100 < 0.1 ? '≈0%' : fmtPct(r));
 
   let lastUsageView = null;
 
@@ -295,50 +319,72 @@ import { A } from './core.js';
       if (lastUsageView && lastUsageView.error && lastUsageView.memoKey === key) return lastUsageView;
       A.reportBackgroundFailure('上下文用量估算', e);
       lastUsageView = {
-        memoKey: key, error: true,
-        text: '—', valuetext: '上下文用量估算暂不可用，原因见浏览器控制台',
+        memoKey: key, error: true, pctText: '—', pctLabel: '—', usedLine: '',
+        valuetext: '上下文用量估算暂不可用，原因见浏览器控制台',
       };
       return lastUsageView;
     }
     const known = u.window > 0;
     const pct = known ? Math.round(u.ratio * 100) : 0;
+    // 读屏与提示文案的百分比说法：和面板同一个口径（不到 0.1% 就说「不到 0.1%」）
+    const pctSay = (u.ratio * 100 < 0.1) ? '不到 0.1%' : ('约 ' + pct + '%');
     const view = {
       memoKey: key,
       error: false,
       level: u.level,
       windowKnown: known,
       tokens: u.tokens,
-      window: u.window,
-      text: (u.level === 'warn' ? '近压缩线 · ' : u.level === 'over' ? '将自动压缩 · ' : '')
-        + (known ? ('≈' + fmtK(u.tokens) + ' / ' + fmtK(u.window)) : ('≈' + fmtK(u.tokens))),
+      // 面板抬头：大字百分比 + 「已使用 534 / 1M」；容量未知时只报估算 token
+      pctText: known ? fmtPctUsage(u.ratio) : '—',
+      // 圆环中心：只有 34px。不到 0.1% 写「≈0%」，10% 以下补一位小数，再往上取整
+      pctLabel: known ? (u.ratio * 100 < 10 ? fmtPctUsage(u.ratio) : Math.round(u.ratio * 100) + '%') : '—',
+      // 圆环要不要压小半号字号：只有「≈0%」和「100%」这两种四字符（按字符数判不出来，≈0% 也是 3 个码点）
+      pctLabelTight: known && (u.ratio * 100 < 0.1 || u.ratio * 100 >= 99.95),
+      usedLine: known
+        ? ('已使用 ' + fmtSize(u.tokens) + ' / ' + fmtSize(u.window))
+        : ('估算 ' + fmtSize(u.tokens) + ' token'),
       barPct: known ? Math.min(100, Math.max(0, u.ratio * 100)) : 0,
       tickPct: known ? (u.threshold / u.window) * 100 : 0,
       valuetext: !known
         ? ('上下文容量未知，约 ' + fmtK(u.tokens) + ' token')
         : u.level === 'over'
-          ? ('上下文约 ' + pct + '%，已到自动压缩线，发送前会自动压缩较早的对话')
-          : ('上下文约 ' + pct + '%，距自动压缩还有约 ' + fmtK(Math.max(0, u.threshold - u.tokens))),
+          ? ('上下文' + pctSay + '，已到自动压缩线，发送前会自动压缩较早的对话')
+          : ('上下文' + pctSay + '，距自动压缩还有约 ' + fmtK(Math.max(0, u.threshold - u.tokens))),
       detail: known
-        ? ('下一轮请求约 ' + fmtNum(u.tokens) + ' token，占窗口 ' + pct + '%。超过 ' + fmtNum(u.threshold)
-          + ' token 时，发送前会自动压缩较早的对话。')
-        : ('下一轮请求约 ' + fmtNum(u.tokens) + ' token。当前模型的上下文容量未知（可在设置里手填），这里不显示占比与自动压缩线。'),
+        ? ('自动压缩线 ' + fmtSize(u.threshold) + '（窗口的 ' + fmtPct(u.threshold / u.window)
+          + '），超过时发送前会先压缩较早的对话。')
+        : ('当前模型的上下文容量未知（可在设置里手填），这里只报估算 token，不画占比。'),
+      note: '按「下一轮请求」估算，不含你还没输入的那一句，与实际发送略有偏差。',
       lastUsage: u.lastUsage
         ? ('上一轮服务商实报 ' + fmtNum(u.lastUsage.total) + ' token（输入 ' + fmtNum(u.lastUsage.prompt)
           + ' · 输出 ' + fmtNum(u.lastUsage.completion) + '）')
         : '',
-      // 分层明细（点开气泡才可见）：各层 token 由 core 按前缀差分摊分，之和恒等于 tokens
+      /* 分段条：与图例同一个来源（各层 token / 窗口），宽度之和就是 barPct；
+       * 各层 token 由 core 按前缀差分摊分，之和恒等于 tokens。
+       * 为 0 的层已经被 core 过滤掉了（没有占用的类别不出现），这里不再判一次。 */
+      segments: known
+        ? (u.layers || []).map(l => ({
+          key: l.key,
+          width: u.window > 0 ? Math.min(100, l.tokens / u.window * 100) : 0,
+        }))
+        : [],
+      /* 图例报**绝对 token**，不报百分比。原来按「占已用」给百分比，各层必然加起来 100%，
+       * 抬头却写着「已用 0.1%」——两个 100% 同时出现在一块面板里，谁也读不通；
+       * 改按「占窗口」给，1M 窗口下每层只剩 0.0x%，同样读不出东西。图例只回答
+       * 「各层各占多少 token」，百分比只留抬头那一个（占窗口）。
+       * share 只用来画每行那截细条（相对已用的比例，恒定加满），不当数字显示。 */
       layers: (u.layers || []).map(l => ({
         key: l.key,
         label: l.label,
         tokens: fmtNum(l.tokens),
-        pct: u.tokens > 0 ? Math.min(100, Math.round(l.tokens / u.tokens * 1000) / 10) : 0,
+        share: u.tokens > 0 ? Math.min(100, l.tokens / u.tokens * 100) : 0,
       })),
     };
     lastUsageView = view;
     return view;
   }
 
-  // 手动压缩按钮（用量气泡底部）：可用性 / 原因 / 路径都取 compact.js 的 compactStatus
+  // 手动压缩按钮（用量面板底部）：可用性 / 原因 / 路径都取 compact.js 的 compactStatus
   // （与压缩执行同一套前置判定），界面层不再判一遍；执行中按钮显示「压缩中…」。
   function compactView() {
     const st = A.compactStatus();

@@ -34,7 +34,7 @@
   /* 输入卡的圆形图标钮（麦克风 / 附件）/ 发送钮：触屏同样抬到 44px 目标 */
   .cbtn, .send-btn, .model-chip { min-height: 44px; }
   .cbtn, .send-btn { width: 44px; height: 44px; }
-  .ctx-meter-btn { min-height: 44px; }   /* 上下文用量指示器：触控区域不小于 .tool-btn */
+  .ctx-ring-btn { width: 44px; height: 44px; }   /* 上下文用量圆环：触控区域不小于 .tool-btn（环本身仍居中 30px） */
   .seg-btn { min-width: 44px; }
   /* 纯图标按钮跟着变成 44×44 方块（只抬 min-height 会变成 40×44 的竖条） */
   .ui-btn.icon-only { width: 44px; height: 44px; }
