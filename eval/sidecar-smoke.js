@@ -3,7 +3,7 @@
 /*
  * 无限阅读 · 本地服务（sidecar）冒烟测试
  *
- * 自己把 sidecar 当子进程拉起来（临时数据目录 + 随机端口，不碰真实 sidecar/data），
+ * 自己把 sidecar 当子进程拉起来（临时数据目录 + 内核分配的空闲端口，不碰真实 sidecar/data），
  * 然后走真实 HTTP 验一遍：/health 免鉴权、token 鉴权、配置读写与夹取、触发器 API、
  * 到点入队、pending 队列、SSE 实时推送、一键暂停、404。
  * 另有一组不依赖服务进程的模块级断言：数值夹取（num / clampInt）与「重复实现已收口」的静态扫描。
@@ -14,13 +14,30 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const net = require('net');
 const http = require('http');
 const spawn = require('child_process').spawn;
 
 const { check, run, loadEsm, ROOT } = require('./_harness.js');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'ir-sidecar-smoke-'));
-const PORT = 4400 + Math.floor(Math.random() * 500);
+
+/* 端口向内核申请，不自己掷骰子。原先随机取 4400~4899，撞上本机别的服务（实测 4709 被 WPS 云服务占着）
+ * 就会以「端口已被占用」退出，整个门禁变成随机失败。listen(0) 拿到的空闲端口用完立刻释放，
+ * 被抢回的概率远低于随机撞号（同一手法见 eval/video-proxy-test.js）。 */
+let PORT = 0;        // 主服务端口，main() 开头申请
+let LOCK_PORT = 0;   // 锁规则用例两个子进程用的独立端口
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const p = srv.address().port;
+      srv.close(() => resolve(p));
+    });
+  });
+}
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -116,7 +133,7 @@ async function checkLockRules() {
   const lock = path.join(dir, '.lock');
 
   fs.writeFileSync(lock, '');
-  const empty = spawnServer(dir, PORT + 1);
+  const empty = spawnServer(dir, LOCK_PORT);
   let emptyErr = '';
   empty.stdout.on('data', () => {});
   empty.stderr.on('data', c => { emptyErr += c.toString(); });
@@ -128,11 +145,11 @@ async function checkLockRules() {
   check('拒绝启动时不删别人的锁文件', fs.existsSync(lock), '锁文件被删了');
 
   fs.writeFileSync(lock, JSON.stringify({ pid: 999999, at: 0, nonce: 'stale' }));
-  const takeover = spawnServer(dir, PORT + 1);
+  const takeover = spawnServer(dir, LOCK_PORT);
   let takeoverErr = '';
   takeover.stdout.on('data', () => {});
   takeover.stderr.on('data', c => { takeoverErr += c.toString(); });
-  const health = await waitHealth(12000, PORT + 1);
+  const health = await waitHealth(12000, LOCK_PORT);
   check('陈旧锁（pid 已死）→ 允许启动并接管', !!health,
     health ? '' : ('未能启动 ' + takeoverErr.slice(0, 300)));
   try { takeover.kill(); } catch (_) {}
@@ -140,6 +157,8 @@ async function checkLockRules() {
 }
 
 async function main() {
+  PORT = await freePort();
+  do { LOCK_PORT = await freePort(); } while (LOCK_PORT === PORT);
   await checkLockRules();
 
   /* 边界归一：额度与列表条数只有一份实现（util.num / util.clampInt） */
