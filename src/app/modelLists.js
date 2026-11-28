@@ -55,16 +55,31 @@ import { A } from './core.js';
 
   /* ---------------- 设置页回填 ----------------
    * 每个模型输入框一个 datalist：留空项沿用「剧情对话模型」的地址 / Key（与测试连接同口径）。
-   * model / hint 是「拼写提示」用的两个 id：#model 失焦时拿这份清单对一下名字。 */
+   * model / hint 是「拼写提示」用的两个 id：#model 失焦时拿这份清单对一下名字。
+   *
+   * id 命名是规则的：s-<role>-{base,key,model} / dl-model-<role> / model-hint-<role>，
+   * 只有播放器那一组例外（地址 / Key / 模型用播放器自己的 #mp-*）。所以表里只写角色，
+   * 其余 id 由模板拼——加一个角色是一行，不是五行。 */
   const TARGETS = [
-    { list: 'dl-model-chat', base: '#s-chat-base', key: '#s-chat-key', model: '#s-chat-model', hint: 'model-hint-chat' },
-    { list: 'dl-model-painter', base: '#s-painter-base', key: '#s-painter-key', model: '#s-painter-model', hint: 'model-hint-painter', inherit: true },
-    { list: 'dl-model-scribe', base: '#s-scribe-base', key: '#s-scribe-key', model: '#s-scribe-model', hint: 'model-hint-scribe', inherit: true },
-    { list: 'dl-model-draft', base: '#s-draft-base', key: '#s-draft-key', model: '#s-draft-model', hint: 'model-hint-draft', inherit: true },
-    { list: 'dl-model-mp', base: '#mp-base', key: '#mp-key', model: '#mp-model', hint: 'model-hint-mp', inherit: true },
-    { list: 'dl-model-image', base: '#s-image-base', key: '#s-image-key', model: '#s-image-model', hint: 'model-hint-image' },
-    { list: 'dl-model-video', base: '#s-video-base', key: '#s-video-key', model: '#s-video-model', hint: 'model-hint-video' },
-  ];
+    // 角色 / 留空是否沿用剧情模型 / 输入框前缀（缺省 s-<role>，只有播放器例外）
+    ['chat', false],
+    ['painter', true],
+    ['scribe', true],
+    ['draft', true],
+    ['mp', true, 'mp'],
+    ['image', false],
+    ['video', false],
+  ].map(([role, inherit, ns]) => {
+    const p = '#' + (ns || 's-' + role) + '-';
+    return {
+      list: 'dl-model-' + role,
+      base: p + 'base',
+      key: p + 'key',
+      model: p + 'model',
+      hint: 'model-hint-' + role,
+      inherit: inherit,
+    };
+  });
 
   // 「最近一次拉到的清单」：只记成功且非空的，失败 / 空列表一律按「不知道」处理（不提示）
   const lists = new Map();   // listId → string[]

@@ -17,14 +17,16 @@ import { A } from './core.js';
 
   /* ---- 「测试连接」：只读当前输入框的值 ----
    * 三个原则：① 不保存设置、② 不生成内容、③ 生图绝不出图（不花钱）。
-   * 子模型（画师 / 书记员 / 起草）留空的项按「沿用剧情模型」代入，测的就是实际会用到的那套配置。 */
+   * 子模型（画师 / 书记员 / 起草）留空的项按「沿用剧情模型」代入，测的就是实际会用到的那套配置。
+   * 六个角色的地址 / Key / 模型 id 都是 #s-<role>-{base,key,model}：表里只写角色，三元组由模板拼。 */
+  const sel = role => ['#s-' + role + '-base', '#s-' + role + '-key', '#s-' + role + '-model'];
   const TEST_TARGETS = {
-    chat:    { kind: 'chat',  self: ['#s-chat-base', '#s-chat-key', '#s-chat-model'] },
-    painter: { kind: 'chat',  self: ['#s-painter-base', '#s-painter-key', '#s-painter-model'], inherit: ['#s-chat-base', '#s-chat-key', '#s-chat-model'] },
-    scribe:  { kind: 'chat',  self: ['#s-scribe-base', '#s-scribe-key', '#s-scribe-model'], inherit: ['#s-chat-base', '#s-chat-key', '#s-chat-model'] },
-    draft:   { kind: 'chat',  self: ['#s-draft-base', '#s-draft-key', '#s-draft-model'], inherit: ['#s-chat-base', '#s-chat-key', '#s-chat-model'] },
-    image:   { kind: 'image', self: ['#s-image-base', '#s-image-key', '#s-image-model'] },
-    video:   { kind: 'video', self: ['#s-video-base', '#s-video-key', '#s-video-model'] },
+    chat:    { kind: 'chat',  self: sel('chat') },
+    painter: { kind: 'chat',  self: sel('painter'), inherit: sel('chat') },
+    scribe:  { kind: 'chat',  self: sel('scribe'),  inherit: sel('chat') },
+    draft:   { kind: 'chat',  self: sel('draft'),   inherit: sel('chat') },
+    image:   { kind: 'image', self: sel('image') },
+    video:   { kind: 'video', self: sel('video') },
   };
 
   /* 测试结果只进内存（会话级）：关掉设置页再开还在，刷新页面回灰。

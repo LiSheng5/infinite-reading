@@ -72,22 +72,89 @@ function boolOf(v, fallback) {
   return !!v;
 }
 
+/* ---------------- 字段表 ----------------
+ * 一处声明、三个方向消费：默认值（def）、归一化（coerce）、给前端的只读视图（pub）。
+ * 此前同一份字段清单在「读配置 / 写配置 / 只读视图」里各列一遍，加一个字段得记得改三处，
+ * 漏掉一处就静默丢值或静默不脱敏。分区只允许 email / schedule / payment（与 applyEditablePatch 同口径）。 */
+const FIELDS = [
+  // 邮件通知：默认关、provider 走枚举、白名单空、额度 0
+  { path: 'email.enabled', kind: 'bool', def: false },
+  { path: 'email.provider', kind: 'enum', def: 'mock', allowed: EMAIL_PROVIDERS },
+  { path: 'email.allowlist', kind: 'strArray' },
+  { path: 'email.dailyLimit', kind: 'num' },
+  { path: 'email.from', kind: 'text', max: 200 },
+  { path: 'email.resendApiKey', kind: 'secret', max: 400, pub: 'hasResendApiKey' },
+  // 定时：默认关且暂停（没开就是暂停），免打扰时段空，每日上限 0
+  { path: 'schedule.enabled', kind: 'bool', def: false },
+  { path: 'schedule.paused', kind: 'bool', def: true },
+  { path: 'schedule.quietHours', kind: 'quietHours' },
+  { path: 'schedule.dailyCap', kind: 'num' },
+  { path: 'schedule.missedPolicy', kind: 'enum', def: 'SKIP', allowed: MISSED_POLICIES },
+  // 支付：默认关、额度全 0 —— 额度 0 即不生效，必须用户手动填过才可能放行
+  { path: 'payment.enabled', kind: 'bool', def: false },
+  { path: 'payment.provider', kind: 'enum', def: 'mock', allowed: PAYMENT_PROVIDERS },
+  { path: 'payment.currency', kind: 'currency' },
+  { path: 'payment.perTx', kind: 'num' },
+  { path: 'payment.daily', kind: 'num' },
+  { path: 'payment.monthly', kind: 'num' },
+  { path: 'payment.autoApprove', kind: 'num' },
+  { path: 'payment.cooldownMin', kind: 'num' },
+  { path: 'payment.merchantAllowlist', kind: 'strArray' },
+  { path: 'payment.merchantBlocklist', kind: 'strArray' },
+  { path: 'payment.categoryAllowlist', kind: 'strArray' },
+  { path: 'payment.categoryBlocklist', kind: 'strArray' },
+  { path: 'payment.budgets', kind: 'budgets' },
+];
+
+/* 每种字段类型的三个动作：给默认值（def）/ 把脏输入夹回安全范围（coerce）/ 给前端的形态（pub）。
+ * pub 多数原样给（数字 / 布尔 / 枚举 / 短文本都不怕外泄），数组与表给副本，密钥只给布尔。 */
+const SAME = v => v;
+
+const KINDS = {
+  bool:       { def: f => !!f.def, coerce: (v, f) => boolOf(v, !!f.def), pub: SAME },
+  num:        { def: () => 0, coerce: v => num(v), pub: SAME },
+  text:       { def: () => '', coerce: (v, f) => String(v || '').trim().slice(0, f.max || 200), pub: SAME },
+  secret:     { def: () => '', coerce: (v, f) => String(v || '').trim().slice(0, f.max || 400), pub: v => !!v },
+  enum:       { def: f => f.def, coerce: (v, f) => enumOf(v, f.allowed, f.def), pub: SAME },
+  strArray:   { def: () => [], coerce: v => strArray(v), pub: v => v.slice() },
+  quietHours: { def: () => [], coerce: v => quietHours(v), pub: v => v.map(h => ({ start: h.start, end: h.end })) },
+  currency:   { def: () => 'CNY', coerce: v => (String(v || 'CNY').trim().slice(0, 8).toUpperCase() || 'CNY'), pub: SAME },
+  budgets:    { def: () => ({}), coerce: v => budgetMap(v), pub: v => Object.assign({}, v) },
+};
+
+/* 按字段表摊成 { 分区: { 字段: 值 } }：pick 决定取值，keyOf 只在只读视图里改键名（密钥换布尔） */
+function byFields(pick, keyOf) {
+  const out = {};
+  for (const f of FIELDS) {
+    const dot = f.path.indexOf('.');
+    const group = f.path.slice(0, dot);
+    const key = f.path.slice(dot + 1);
+    const name = keyOf ? keyOf(f, key) : key;
+    (out[group] || (out[group] = {}))[name] = pick(f, group, key);
+  }
+  return out;
+}
+
+/* 取原始输入里的某个分区（非对象 / 数组一律当空，全部落到默认值） */
+function groupOf(raw, name) {
+  const v = raw[name];
+  return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+}
+
+function budgetMap(v) {
+  const out = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const k of Object.keys(v).slice(0, 50)) out[String(k).slice(0, 64)] = num(v[k]);
+  return out;
+}
+
 /* ---------------- 默认配置 ---------------- */
 
 export function defaultConfig(port) {
-  return {
+  return Object.assign({
     token: crypto.randomBytes(32).toString('hex'),
     port: num(port) || envPort() || DEFAULT_PORT,
-    email: { enabled: false, provider: 'mock', allowlist: [], dailyLimit: 0, from: '', resendApiKey: '' },
-    schedule: { enabled: false, paused: true, quietHours: [], dailyCap: 0, missedPolicy: 'SKIP' },
-    payment: {
-      enabled: false, provider: 'mock', currency: 'CNY',
-      perTx: 0, daily: 0, monthly: 0, autoApprove: 0, cooldownMin: 0,
-      merchantAllowlist: [], merchantBlocklist: [],
-      categoryAllowlist: [], categoryBlocklist: [],
-      budgets: {},
-    },
-  };
+  }, byFields(f => KINDS[f.kind].def(f)));
 }
 
 /* ---------------- token 口径 ----------------
@@ -125,53 +192,10 @@ function resolveToken(v, fallback) {
 export function sanitizeConfig(raw, base) {
   const def = base || defaultConfig();
   raw = (raw && typeof raw === 'object') ? raw : {};
-  const rEmail = (raw.email && typeof raw.email === 'object') ? raw.email : {};
-  const rSched = (raw.schedule && typeof raw.schedule === 'object') ? raw.schedule : {};
-  const rPay = (raw.payment && typeof raw.payment === 'object') ? raw.payment : {};
-
-  const token = resolveToken(raw.token, def.token);
-
-  const budgets = {};
-  if (rPay.budgets && typeof rPay.budgets === 'object') {
-    for (const k of Object.keys(rPay.budgets).slice(0, 50)) {
-      budgets[String(k).slice(0, 64)] = num(rPay.budgets[k]);
-    }
-  }
-
-  return {
-    token,
+  return Object.assign({
+    token: resolveToken(raw.token, def.token),
     port: num(raw.port) || def.port,
-    email: {
-      enabled: boolOf(rEmail.enabled, false),
-      provider: enumOf(rEmail.provider, EMAIL_PROVIDERS, 'mock'),
-      allowlist: strArray(rEmail.allowlist),
-      dailyLimit: num(rEmail.dailyLimit),
-      from: String(rEmail.from || '').trim().slice(0, 200),
-      resendApiKey: String(rEmail.resendApiKey || '').trim().slice(0, 400),
-    },
-    schedule: {
-      enabled: boolOf(rSched.enabled, false),
-      paused: boolOf(rSched.paused, true),   // 默认「暂停」：没开就是暂停
-      quietHours: quietHours(rSched.quietHours),
-      dailyCap: num(rSched.dailyCap),
-      missedPolicy: enumOf(rSched.missedPolicy, MISSED_POLICIES, 'SKIP'),
-    },
-    payment: {
-      enabled: boolOf(rPay.enabled, false),
-      provider: enumOf(rPay.provider, PAYMENT_PROVIDERS, 'mock'),
-      currency: (String(rPay.currency || 'CNY').trim().slice(0, 8).toUpperCase() || 'CNY'),
-      perTx: num(rPay.perTx),
-      daily: num(rPay.daily),
-      monthly: num(rPay.monthly),
-      autoApprove: num(rPay.autoApprove),
-      cooldownMin: num(rPay.cooldownMin),
-      merchantAllowlist: strArray(rPay.merchantAllowlist),
-      merchantBlocklist: strArray(rPay.merchantBlocklist),
-      categoryAllowlist: strArray(rPay.categoryAllowlist),
-      categoryBlocklist: strArray(rPay.categoryBlocklist),
-      budgets,
-    },
-  };
+  }, byFields((f, group, key) => KINDS[f.kind].coerce(groupOf(raw, group)[key], f)));
 }
 
 /* ---------------- 文件读写（原子写 + 权限 600） ---------------- */
@@ -279,40 +303,11 @@ export function applyEditablePatch(patch) {
   return saveConfig(safe);
 }
 
-/* 给前端的只读视图：绝不返回 token；邮件密钥只回布尔 */
+/* 给前端的只读视图：字段与顺序都按字段表走，绝不返回 token；邮件密钥只回布尔 */
 export function publicConfig(cfg) {
   const c = cfg || loadConfig();
-  return {
-    port: c.port,
-    email: {
-      enabled: c.email.enabled,
-      provider: c.email.provider,
-      allowlist: c.email.allowlist.slice(),
-      dailyLimit: c.email.dailyLimit,
-      from: c.email.from,
-      hasResendApiKey: !!c.email.resendApiKey,
-    },
-    schedule: {
-      enabled: c.schedule.enabled,
-      paused: c.schedule.paused,
-      quietHours: c.schedule.quietHours.map(h => ({ start: h.start, end: h.end })),
-      dailyCap: c.schedule.dailyCap,
-      missedPolicy: c.schedule.missedPolicy,
-    },
-    payment: {
-      enabled: c.payment.enabled,
-      provider: c.payment.provider,
-      currency: c.payment.currency,
-      perTx: c.payment.perTx,
-      daily: c.payment.daily,
-      monthly: c.payment.monthly,
-      autoApprove: c.payment.autoApprove,
-      cooldownMin: c.payment.cooldownMin,
-      merchantAllowlist: c.payment.merchantAllowlist.slice(),
-      merchantBlocklist: c.payment.merchantBlocklist.slice(),
-      categoryAllowlist: c.payment.categoryAllowlist.slice(),
-      categoryBlocklist: c.payment.categoryBlocklist.slice(),
-      budgets: Object.assign({}, c.payment.budgets),
-    },
-  };
+  return Object.assign({ port: c.port }, byFields(
+    (f, group, key) => KINDS[f.kind].pub(c[group][key]),
+    (f, key) => f.pub || key,
+  ));
 }
