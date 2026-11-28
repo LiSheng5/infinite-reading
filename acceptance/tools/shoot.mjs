@@ -2,13 +2,13 @@
  * acceptance/tools/shoot.mjs —— 「无限阅读」迁移基线截图工具
  *
  * 产出：
- *   acceptance/0.14.0/shots/{序号}-{状态}-{屏幕}-{宽度}.png
- *   acceptance/0.14.0/shots/manifest.json（每张图的元信息 + 未能截图项及原因 + console error / pageerror）
- *   （截图基线按需生成、不入库）
+ *   acceptance/<版本>/shots/{序号}-{状态}-{屏幕}-{宽度}.png
+ *   acceptance/<版本>/shots/manifest.json（每张图的元信息 + 未能截图项及原因 + console error / pageerror）
+ *   （<版本> 取自根目录 VERSION；截图基线按需生成、不入库）
  *
  * 用法：node acceptance/tools/shoot.mjs [--state=empty|seeded] [--width=390|1280]
  *                                [--out=acceptance/…/shots] [--only=<PLAN.key>]
- *       --out：产出目录（相对仓库根；默认 acceptance/0.14.0/shots 基线）；
+ *       --out：产出目录（相对仓库根；默认 acceptance/<版本>/shots 基线）；
  * --only：只落这个 key 的图（其余步骤照走，只是不截图）——逐屏前后截图用。
  *
  *  - 只新增文件，不改任何现有源码；页面一律 file:// 打开（双击 index.html 的真实形态），不联网。
@@ -28,13 +28,14 @@ const { chromium } = require('playwright');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
+// 版本号只认根目录 VERSION：默认产出目录 acceptance/<版本>/shots 由它拼出来
+const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 // 产出目录默认是迁移基线；--out=<相对 ROOT 的目录> 可改写
-let OUT = path.join(ROOT, 'acceptance', '0.14.0', 'shots');
+let OUT = path.join(ROOT, 'acceptance', VERSION, 'shots');
 let ONLY = null;   // --only=<PLAN.key>：只拍这个 key 的图（其余步骤照走，只是不落图）
 // 「双击 index.html 的真实形态」 = 构建出的单文件产物（源码入口是 ES module，
 // file:// 会被浏览器拦）。先 npm run build:single，再跑本脚本。
 const APP_URL = pathToFileURL(path.join(ROOT, 'dist', 'single', 'index.html')).href;
-const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 
 const VIEWPORTS = [
   { width: 390, height: 844 },

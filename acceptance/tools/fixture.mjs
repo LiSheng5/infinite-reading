@@ -4,7 +4,7 @@
  * 「准备一份真实形态的备份（多个故事，含分支、存档点、图片、视频、角色卡、
  * 用户画像），后续每阶段都要能导入、还原、再导出，并与原文件逐字段比对。」
  *
- * 产物（acceptance/<版本>/fixture/，当前写 0.14.0）：
+ * 产物（acceptance/<版本>/fixture/，<版本> 取自根目录 VERSION）：
  *   backup-plain.irbackup.json      「一键导出全部备份」（不带原图 / 不带 API Key）——真实 UI 导出
  *   backup-with-src.zip             「一键导出全部备份（带原图）」——真实 UI 导出
  *   story-choice-full.irstory.json  单故事完整档案（剧情 + 分支 + 图 + 视频 + 存档点，带原图）
@@ -45,11 +45,13 @@ const { chromium } = require('playwright');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
-const OUT = path.join(ROOT, 'acceptance', '0.14.0', 'fixture');
+// 版本号只认根目录 VERSION：夹具目录 acceptance/<版本>/fixture 由它拼出来，
+// 发版只改 VERSION，目录自动跟上（不再有一处要人记着改的写死版本号）。
+const APP_VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
+const OUT = path.join(ROOT, 'acceptance', APP_VERSION, 'fixture');
 // 「双击 index.html 的真实形态」 = 构建出的单文件产物（源码入口是 ES module，
 // file:// 会被浏览器拦）。先 npm run build:single，再跑本脚本。
 const APP_URL = pathToFileURL(path.join(ROOT, 'dist', 'single', 'index.html')).href;
-const APP_VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 
 // zip 读写用应用自己的 src/core/zip.ts（Node 里 require 与 eval/zip-smoke.js 同款用法）：
 // 夹具比对的是「同一份代码打出的包」，解析器也必须是同一份，避免两套 zip 实现各自有偏差。

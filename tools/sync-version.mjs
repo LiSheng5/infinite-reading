@@ -10,7 +10,8 @@
  *   - package.json 的 version（npm 元数据，必须与 VERSION 一致）
  *   - package-lock.json 的根包 version（顶层与 packages."".version 两处；依赖自己的版本行不碰）
  *   - README 徽章与「当前版本」文字（文档，随发版更新）
- * 同时守住三条红线：占位符不许丢、`?v=` 不许回来、运行时源码里不许再写版本字面量。
+ * 同时守住三条红线：占位符不许丢、`?v=` 不许回来、源码与验收脚本（acceptance/tools 的产物目录）
+ * 里都不许再写版本字面量。
  * 同步目标文件缺失一律报错——缺失不等于通过，否则文件被删 / 路径改名会静默假绿。
  *
  *   node tools/sync-version.mjs           写入
@@ -138,6 +139,14 @@ const codeFiles = [];
   }
 })(join(ROOT, 'src'));
 codeFiles.push(join(ROOT, 'sw.js'));
+// 验收脚本的产出目录同样是 acceptance/<版本>/…：版本号必须从 VERSION 读出来拼路径，
+// 不能在脚本里写死——否则下次发版 check:version 照样通过，夹具 / 截图目录却停在旧版本号。
+const ACCEPT_TOOLS = join(ROOT, 'acceptance', 'tools');
+if (existsSync(ACCEPT_TOOLS)) {
+  for (const e of readdirSync(ACCEPT_TOOLS, { withFileTypes: true })) {
+    if (e.isFile() && /\.(mjs|js)$/.test(e.name)) codeFiles.push(join(ACCEPT_TOOLS, e.name));
+  }
+}
 for (const p of codeFiles) {
   const bad = readFileSync(p, 'utf8').split('\n')
     .map((line, i) => ({ line, i }))
