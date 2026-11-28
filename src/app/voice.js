@@ -66,7 +66,7 @@ import { A, toast } from './core.js';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.title = on
         ? (busy ? '正在把语音变成文字……' : '再点一下：结束并发送')
-        : '语音输入：点一下开始说，说完再点一下发出去';
+        : A.UI_COPY.voiceTitle;   // 与 ReadScreen 的初始 title 同一句（core.js 文案表）
     }
     if (strip) strip.classList.toggle('hidden', !on);
     if (txt) txt.textContent = text || '';

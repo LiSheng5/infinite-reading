@@ -75,7 +75,7 @@ import { A, saveAll, toast } from './core.js';
     if (echo) echo.textContent = cfg.baseUrl ? ('当前接入：' + cfg.baseUrl) : '';
     const sum = $('#cw-summary');
     if (sum) sum.textContent = cfg.baseUrl
-      ? ('当前接入：' + cfg.baseUrl + (cfg.model ? ' · ' + cfg.model : '（还没选模型）'))
+      ? ('当前接入：' + cfg.baseUrl + (cfg.model ? ' · ' + cfg.model : A.UI_COPY.noModelChosen))
       : '';
     const aggEcho = $('#cw-agg-echo');
     if (aggEcho) {
@@ -169,14 +169,14 @@ import { A, saveAll, toast } from './core.js';
     if (!cfg.model) { setTest('fail', '还没填模型名：回到第三步选一个或手填。'); return; }
     const btn = $('#cw-test-btn');
     const oldText = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '测试中…'; }
-    setTest(null, '正在连接 ' + cfg.baseUrl + ' …');
+    if (btn) { btn.disabled = true; btn.textContent = A.UI_COPY.testBusy; }
+    setTest(null, A.UI_COPY.testConnecting(cfg.baseUrl));
     try {
       const r = await ChatProviders['openai-compatible'].test(cfg);
       setTest(r.level, r.message);
     } catch (e) {
       // test() 本身不抛（失败也返回人话结果），这里只兜底意外异常
-      setTest('fail', '测试失败：' + errorText(e));
+      setTest('fail', A.UI_COPY.testFailed(errorText(e)));
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = oldText; }
     }
@@ -205,7 +205,7 @@ import { A, saveAll, toast } from './core.js';
     // 接入方式只认最终写入的地址（与设置表单保存同口径）：命中聚合商 = 聚合模式
     const agg = matchAggregator(cfg.baseUrl);
     S.settings.connectionMode = agg ? 'aggregate' : 'direct';
-    S.settings.connectionVia = agg ? (agg.via || '第三方聚合商') : '';
+    S.settings.connectionVia = agg ? (agg.via || A.UI_COPY.aggregatorFallback) : '';
     markSetupSeen();
     saveAll();
     A.syncSettingsToForm();   // 设置表单 / 模型下拉 / 聚合徽章一起对账

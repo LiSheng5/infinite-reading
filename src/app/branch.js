@@ -80,7 +80,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     return !!S.busy || !!(head && !head.sealed);
   }
   function gateSwitch() {
-    if (isBusy()) { toast('正在生成中，等这一步结束再切分支'); return false; }
+    if (isBusy()) { toast(A.UI_COPY.busySwitchBranch); return false; }
     return true;
   }
 

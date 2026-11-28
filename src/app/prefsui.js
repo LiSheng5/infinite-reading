@@ -523,8 +523,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
 
   function choicesRow() {
     return prefRow('choices', '选项显示', () => sel([
-      ['tray', '收在「灵感」里'],
-      ['always', '始终内联在旁白下'],
+      ['tray', A.UI_COPY.choices.tray],
+      ['always', A.UI_COPY.choices.always],
     ], Prefs.effective(S.settings, S.story, 'choices'), (v) => {
       setPref('choices', v); saveAll(); renderStoryPrefs(); renderChat();
     }, 'p-choices'), '');
@@ -613,7 +613,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   function scheduleRow() {
-    return prefRow('tools.schedule', '定时主动', () => chk(
+    return prefRow('tools.schedule', A.UI_COPY.features.schedule, () => chk(
       '允许模型主动安排定时联系（仍需在「全局设置 · 定时」里确认每条安排）',
       Prefs.effective(S.settings, S.story, 'tools').schedule,
       (v) => { setPref('tools.schedule', v); saveAll(); renderStoryPrefs(); },
@@ -626,13 +626,12 @@ import { A, renderChat, saveAll, toast } from './core.js';
   function tierOptions(values, labels) {
     return values.map((v) => [v, labels[v] || v]);
   }
-  const LAYOUT_LABELS = {
-    auto: '自动（宽屏双栏 / 窄屏堆叠）', split: '双栏（左文右图）',
-    stack: '堆叠（图在上、文在下）', immersive: '沉浸（画面铺满）',
-  };
-  const FONT_LABELS = { sm: '小', md: '中', lg: '大' };
-  const WIDTH_LABELS = { narrow: '窄', standard: '标准', wide: '宽' };
-  const DENSITY_LABELS = { compact: '紧凑', standard: '标准' };
+  // 四组档位名与「全局设置 · 外观」共用 core.js 的 UI_COPY：
+  // 同一档位在两处设置里的措辞必须一样（沉浸档只有这里有）
+  const LAYOUT_LABELS = A.UI_COPY.layout;
+  const FONT_LABELS = A.UI_COPY.font;
+  const WIDTH_LABELS = A.UI_COPY.width;
+  const DENSITY_LABELS = A.UI_COPY.density;
 
   function layoutChoiceRow() {
     const box = document.createElement('div');

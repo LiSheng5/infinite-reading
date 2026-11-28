@@ -78,7 +78,7 @@ import { A, renderChat } from './core.js';
     if ($('#wz-style').value.trim()) parts.push('已填风格');
     if ($('#wz-development').value.trim()) parts.push('已填发展');
     const e = wzEls();
-    e.sum.textContent = parts.length ? parts.join(' · ') : '人物 · 风格 · 发展';
+    e.sum.textContent = parts.length ? parts.join(' · ') : A.UI_COPY.wizardMoreSummary;
     if (autoOpen && parts.length && !e.more.open) e.more.open = true;
   }
 

@@ -42,6 +42,86 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
     chat: { title: '新故事 · ' + MODE_LABELS.chat, desc: '有事直说，它替你去办' },
   };
 
+  /* 跨文件共用的界面文案：同一句话只在这里写一次。
+   * 收的是「同一句提示 / 标签在两个以上文件里各存一份」的重复——最常见的是 Svelte 模板写死
+   * title / 占位符 / 折叠摘要、业务逻辑里再写一遍，改文案时容易只改一边。
+   * 收整句、同一个 select 的全套档位名、跨屏共用的称呼；只在一个地方用的句子留在原处，
+   * 别把这里变成第二个文案仓库。
+   * 读法：app 模块 A.UI_COPY.x，Svelte 组件 appApi.UI_COPY.x；带变量的写成函数，调用方不再拼串。 */
+  const IMMERSIVE_LABEL = '沉浸（画面铺满）';
+  const UI_COPY = {
+    /* ——— 输入区 ——— */
+
+    // 麦克风的默认提示（voice.js 按录音状态改写 title，ReadScreen 里是初始值）
+    voiceTitle: '语音输入：点一下开始说，说完再点一下发出去',
+
+    // 输入框占位符（ReadScreen 的初始值 = round.js 聊天模式下改写成的值；
+    // 剧情模式的另外三句只由 round.js 写，留原处）
+    chatPlaceholder: '发消息……',
+
+    /* ——— 舞台 ——— */
+
+    /* videoTitle / videoNeedImage：按钮 title 与「没图」时的提示同源；
+     * immersive / immersiveExit：layout.js 按当前布局改写舞台钮 title，ReadScreen 里是初始值；
+     * painterWorkbench：舞台钮的 aria-label 与画师弹窗的标题是同一句。 */
+    videoTitle: '把当前画面做成视频（MiniMax · 会按秒计费）',
+    videoNeedImage: '还没有当前图：先画一张，或用「按剧情文生视频」',
+    immersive: IMMERSIVE_LABEL,
+    immersiveExit: '退出沉浸（Esc）',
+    painterWorkbench: '画师工作台',
+
+    /* ——— 弹窗 / 折叠块 ——— */
+
+    // 画师工作台「按设定卡强制重画」（未锚定时的另一句只有 painter.js 用，留原处）
+    painterForceTitle: '把视觉设定卡的画风与人物设定压进这张图重画',
+
+    // 两个开局弹窗「更多设定（可选）」的空摘要（有内容时由脚本改写成「人物 2 · 已填风格」）
+    wizardMoreSummary: '人物 · 风格 · 发展',
+    cardMoreSummary: '外貌 · 性格 · 场景 · 其他',
+
+    /* ——— 设置：本对话设置 与 全局设置 共用的档位名 ———
+     * 同一个布局 / 字号 / 宽度 / 密度在两处设置里的措辞必须一样，所以名只写这一份。
+     * 布局：全局没有沉浸档（沉浸是逐故事的阅读态）；immersive 与舞台按钮的 title 同一句。 */
+    layout: {
+      auto: '自动（宽屏双栏 / 窄屏堆叠）',
+      split: '双栏（左文右图）',
+      stack: '堆叠（图在上、文在下）',
+      immersive: IMMERSIVE_LABEL,
+    },
+    choices: { tray: '收在「灵感」里', always: '始终内联在旁白下' },
+    font: { sm: '小', md: '中', lg: '大' },
+    width: { narrow: '窄', standard: '标准', wide: '宽' },   // 内容宽度（不是图片宽高）
+    density: { compact: '紧凑', standard: '标准' },
+
+    /* ——— 模型与连接 ———
+     * 接入向导（connect.js）与设置里的「测试连接」（modelStatus.js）是同一套状态文案，
+     * 只差读配置的地方，所以三个状态与两个兜底称呼同源。 */
+    noModelChosen: '（还没选模型）',
+    aggregatorFallback: '第三方聚合商',   // 真实名字来自 matchAggregator(url).via
+    testBusy: '测试中…',
+    testConnecting: (url) => '正在连接 ' + url + ' …',
+    testFailed: (msg) => '测试失败：' + msg,
+
+    /* ——— 本地服务：三块能力的称呼 ———
+     * 设置里的块标题（fs-email / fs-schedule / fs-payment）、输入区「＋」菜单的项、
+     * 「已开启：…」的状态行，都得是同一套叫法（菜单里的「写邮件 / 代下单」是动作，各写各的）。 */
+    features: { email: '邮件', schedule: '定时主动', payment: '购物支付' },
+
+    /* 画幅：画师工作台的比例、生图模型的「比例」、生视频的「画面比例」共用前三条；
+     * 后三条只在生视频里（4:3 / 3:4 / 21:9 与「自定义」各写各的）。 */
+    aspects: [['16:9', '16:9 横屏'], ['9:16', '9:16 竖屏'], ['1:1', '1:1 方形']],
+
+    // 压缩降级的路径名：上下文面板按钮、完成 toast、留痕摘要三处都写它
+    compactLocal: '本地摘要，质量较低',
+
+    /* ——— 跨屏提示语 ——— */
+
+    // 「还没进故事」的前置检查（书架菜单 / 画师 / 锚定画风 / 角色卡 / 设置 / 视频）：七处同一句
+    needStory: '先打开一个故事吧',
+    busySwitchBranch: '正在生成中，等这一步结束再切分支',
+    ctxPlaceholder: '不知道就留空（回退按条数压缩）',
+  };
+
   const DEFAULT_TOPIC = '雨夜便利店：凌晨三点的第八个货架，与一场没有说出口的告别。';
 
   // 书记员「没配置模型」的统一文案：turn.js 写留痕，settings.js 据此区分「未配置 / 失败」
@@ -466,6 +546,7 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
     STYLE_PRESETS,
     MODE_LABELS,
     MODE_ENTRY,
+    UI_COPY,
     KIND_LABELS,
     DEFAULT_TOPIC,
     CHAT_PREMISE,

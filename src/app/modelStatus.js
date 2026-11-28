@@ -79,13 +79,13 @@ import { A } from './core.js';
     if (!adapter || typeof adapter.test !== 'function') { set('fail', '这个适配器不支持测试连接。'); return; }
 
     const oldText = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '测试中…'; }
-    set(null, '正在连接 ' + (cfg.baseUrl || '（还没填地址）') + ' …');
+    if (btn) { btn.disabled = true; btn.textContent = A.UI_COPY.testBusy; }
+    set(null, A.UI_COPY.testConnecting(cfg.baseUrl || '（还没填地址）'));
     try {
       const r = await adapter.test(cfg);
       set(r.level, r.message + (inherited ? '（留空项已按剧情模型代入）' : ''));
     } catch (e) {
-      set('fail', '测试失败：' + errorText(e));
+      set('fail', A.UI_COPY.testFailed(errorText(e)));
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = oldText; }
     }
@@ -195,7 +195,7 @@ import { A } from './core.js';
     if (!base && !model && !key) return o.video ? '未启用' : '未配置';
     const host = base ? hostOf(base) : '';
     if (host && model) return host + ' · ' + model;
-    if (host) return host + '（还没选模型）';
+    if (host) return host + A.UI_COPY.noModelChosen;
     return '（还没填地址）' + (model ? ' · ' + model : '');
   }
 

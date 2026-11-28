@@ -457,7 +457,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   function openWorkbench(sceneId) {
-    if (!S.story) { toast('先打开一个故事吧'); return; }
+    if (!S.story) { toast(A.UI_COPY.needStory); return; }
     const scene = sceneId ? A.imageSceneById(sceneId) : A.currentScene();
     if (!scene) { toast('还没有图。先点右上角「作画」。'); return; }
     const entry = findImageEntry(scene.id);
@@ -538,7 +538,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const fb = $('#btn-pw-force');
     if (fb) {
       fb.disabled = !hasCard || busy;
-      fb.title = hasCard ? '把视觉设定卡的画风与人物设定压进这张图重画' : '还没锚定视觉设定卡（先点「锚定画风」）';
+      fb.title = hasCard ? A.UI_COPY.painterForceTitle : '还没锚定视觉设定卡（先点「锚定画风」）';
     }
     A.renderWorkbenchVideo();   // 「视频」区：本图已生成视频的预览
     renderPainterThread();

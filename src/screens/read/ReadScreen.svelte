@@ -214,7 +214,7 @@
                 {@const c = read.chat.compact}
                 <div class="ctx-panel-foot">
                   <button type="button" class="ui-btn ctx-compact-btn" disabled={c.disabled} onclick={runCompact}>
-                    {#if c.running}压缩中…{:else}压缩较早的对话（{c.scribe ? '书记员' : '本地摘要，质量较低'}）{/if}
+                    {#if c.running}压缩中…{:else}压缩较早的对话（{c.scribe ? '书记员' : appApi.UI_COPY.compactLocal}）{/if}
                   </button>
                   {#if c.disabled && !c.running && c.reason}<p class="ctx-panel-reason">{c.reason}</p>{/if}
                 </div>
@@ -229,7 +229,7 @@
                 aria-label="更多功能" aria-haspopup="menu" aria-expanded="false"><Icon name="more" /></button>
         <div id="feature-menu" class="menu menu-up hidden" role="menu">
           <button id="btn-feat-email" class="menu-item" type="button" role="menuitem"><Icon name="mail" class="ic-l" />写邮件</button>
-          <button id="btn-feat-schedule" class="menu-item" type="button" role="menuitem"><Icon name="clock" class="ic-l" />定时主动</button>
+          <button id="btn-feat-schedule" class="menu-item" type="button" role="menuitem"><Icon name="clock" class="ic-l" />{appApi.UI_COPY.features.schedule}</button>
           <button id="btn-feat-payment" class="menu-item" type="button" role="menuitem"><Icon name="cart" class="ic-l" />代下单</button>
           <p id="feature-bar-state" class="menu-note"></p>
         </div>
@@ -258,9 +258,9 @@
       <div id="voice-status" class="voice-status hidden" role="status" aria-live="polite">
         <span class="voice-dot" aria-hidden="true"></span><span id="voice-status-text"></span>
       </div>
-      <input id="player-input" placeholder="发消息……" autocomplete="off">
+      <input id="player-input" placeholder={appApi.UI_COPY.chatPlaceholder} autocomplete="off">
       <div class="composer-bar">
-        <button id="btn-voice" class="cbtn" type="button" title="语音输入：点一下开始说，说完再点一下发出去"
+        <button id="btn-voice" class="cbtn" type="button" title={appApi.UI_COPY.voiceTitle}
                 aria-label="语音输入" aria-pressed="false">
           <Icon name="mic" class="ic-mic" /><Icon name="stop" class="ic-stop" />
         </button>
@@ -315,18 +315,18 @@
     <span id="video-status" class="pill stage-pill stage-pill-video hidden"></span>
     <button id="btn-video-cancel" class="ui-btn mini video-cancel hidden" type="button" title="只停止本地等待；云端任务可能已计费">取消等待</button>
     <div class="stage-actions">
-      <button id="btn-stage-painter" class="stage-btn" title="画师工作台（看 / 改这张图的提示词）" aria-label="画师工作台"><Icon name="pencil" /></button>
+      <button id="btn-stage-painter" class="stage-btn" title="画师工作台（看 / 改这张图的提示词）" aria-label={appApi.UI_COPY.painterWorkbench}><Icon name="pencil" /></button>
       <button id="btn-stage-gen" class="stage-btn" title="为当前场景补一张" aria-label="为当前场景作画"><Icon name="palette" /></button>
       <div class="menu-wrap">
-        <button id="btn-stage-video" class="stage-btn" title="把当前画面做成视频（MiniMax · 会按秒计费）" aria-label="生成视频" aria-haspopup="menu" aria-expanded="false"><Icon name="film" /></button>
+        <button id="btn-stage-video" class="stage-btn" title={appApi.UI_COPY.videoTitle} aria-label="生成视频" aria-haspopup="menu" aria-expanded="false"><Icon name="film" /></button>
         <div id="video-menu" class="menu hidden" role="menu">
           <button id="btn-video-i2v" class="menu-item" type="button" role="menuitem">以当前图生成视频</button>
           <button id="btn-video-t2v" class="menu-item" type="button" role="menuitem">按剧情文生视频</button>
         </div>
       </div>
-      <button id="btn-immersive" class="stage-btn" title="沉浸（画面铺满）" aria-label="沉浸"><Icon name="expand" /></button>
+      <button id="btn-immersive" class="stage-btn" title={appApi.UI_COPY.immersive} aria-label="沉浸"><Icon name="expand" /></button>
     </div>
-    <button id="btn-immersive-exit" class="stage-exit hidden" type="button" title="退出沉浸（Esc）" aria-label="退出沉浸"><Icon name="x" /></button>
+    <button id="btn-immersive-exit" class="stage-exit hidden" type="button" title={appApi.UI_COPY.immersiveExit} aria-label="退出沉浸"><Icon name="x" /></button>
   </div>
   <p id="stage-caption" class="stage-caption"></p>
   <div id="thumb-strip" class="thumb-strip">

@@ -291,7 +291,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       const agg = S.settings.connectionMode === 'aggregate';
       box.classList.toggle('hidden', !agg);
       const t = $('#conn-badge-text');
-      if (t && agg) t.textContent = '聚合模式 · 对话经由 ' + (S.settings.connectionVia || '第三方聚合商') + ' 转发';
+      if (t && agg) t.textContent = '聚合模式 · 对话经由 ' + (S.settings.connectionVia || A.UI_COPY.aggregatorFallback) + ' 转发';
     }
     renderAggHint();
   }
@@ -527,7 +527,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
 
   // 按钮在「本对话设置 → 故事数据」里：点一下排定下一回合强制注入完整世界卡 + 设定 + 视觉设定卡
   function toggleInjectMemory() {
-    if (!S.story) { toast('先打开一个故事'); return; }
+    if (!S.story) { toast(A.UI_COPY.needStory); return; }
     S.pendingInject = !S.pendingInject;
     renderInjectHint();
     toast(S.pendingInject

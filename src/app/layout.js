@@ -111,7 +111,7 @@ import { A, saveAll } from './core.js';
     const toggle = $('#btn-toggle-image');
     if (toggle) toggle.title = ui.imageCollapsed ? '展开画面' : '收起画面';
     const imm = $('#btn-immersive');
-    if (imm) imm.title = layout === 'immersive' ? '退出沉浸（Esc）' : '沉浸（画面铺满）';
+    if (imm) imm.title = layout === 'immersive' ? A.UI_COPY.immersiveExit : A.UI_COPY.immersive;
   }
 
   // 画面（收起 / 展开舞台）：沉浸态下等同于退出沉浸（回到进入前的布局）

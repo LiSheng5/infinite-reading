@@ -76,7 +76,7 @@
       <Textarea id="rc-opening" rows={3} spellcheck="false" placeholder="「这么晚还来买东西？」" />
     </Field>
 
-    <OptFold id="rc-more" sumId="rc-more-sum" sumText="外貌 · 性格 · 场景 · 其他">
+    <OptFold id="rc-more" sumId="rc-more-sum" sumText={appApi.UI_COPY.cardMoreSummary}>
       <Field label="外貌" for="rc-appearance">
         <TextInput id="rc-appearance" spellcheck="false" placeholder="一两句；会给画师当参考" />
       </Field>

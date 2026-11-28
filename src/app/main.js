@@ -79,7 +79,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     };
     const manualGenerate = () => {
       A.closeMenus();
-      if (!S.story) { toast('先打开一个故事吧'); return; }
+      if (!S.story) { toast(A.UI_COPY.needStory); return; }
       if (S.busy) { toast('回复生成中，这一幕写完再作画'); return; }   // 回复生成中不入队
       if (offlineBlocked('这次作画')) return;   // 离线：不排进队列，也不花额度
       const key = 'manual:' + A.treeHeadNodeId();   // 同一幕不重复入队
@@ -98,7 +98,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
         const sc = A.currentScene();
         const noImg = !sc || A.isVideoScene(sc);
         item.disabled = noImg;
-        item.title = noImg ? '还没有当前图：先画一张，或用「按剧情文生视频」' : '以当前画面为首帧做图生视频';
+        item.title = noImg ? A.UI_COPY.videoNeedImage : '以当前画面为首帧做图生视频';
       }
       A.toggleMenu($('#btn-stage-video'), $('#video-menu'));
     };
@@ -279,8 +279,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
     $('#btn-inject-memory').onclick = A.toggleInjectMemory;
 
     // —— 角色卡（聊天设置的添加 / 编辑 / 移除；移除在 cards.js 里二次确认）——
-    $('#btn-add-card').onclick = () => { if (!S.story) { toast('先打开一个故事'); return; } A.openCardEditor({ mode: 'new' }); };
-    $('#btn-edit-card').onclick = () => { if (!S.story) { toast('先打开一个故事'); return; } A.openCardEditor({ mode: 'edit' }); };
+    $('#btn-add-card').onclick = () => { if (!S.story) { toast(A.UI_COPY.needStory); return; } A.openCardEditor({ mode: 'new' }); };
+    $('#btn-edit-card').onclick = () => { if (!S.story) { toast(A.UI_COPY.needStory); return; } A.openCardEditor({ mode: 'edit' }); };
     $('#btn-remove-card').onclick = () => A.removeCardFromStory();
     $('#btn-close-card').onclick = () => A.closeCardEditor(true);
     $('#btn-rc-cancel').onclick = () => A.closeCardEditor(true);

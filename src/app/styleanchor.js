@@ -17,7 +17,7 @@ import { A, saveAll, toast } from './core.js';
    * 跳过 = 无卡自由发挥（靠滚动风格摘要）；「锚定画风」按钮随时重走。 */
 
   function openAnchor(opts) {
-    if (!S.story) { toast('先打开一个故事吧'); return; }
+    if (!S.story) { toast(A.UI_COPY.needStory); return; }
     opts = opts || {};
     S.anchor = {
       onDone: typeof opts.onDone === 'function' ? opts.onDone : null,

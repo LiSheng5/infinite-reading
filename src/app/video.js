@@ -78,7 +78,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const busy = !!(activeWait || videoQ.size());
     if (btn) {
       btn.classList.toggle('busy', busy);
-      btn.title = busy ? '视频生成中…' : '把当前画面做成视频（MiniMax · 会按秒计费）';
+      btn.title = busy ? '视频生成中…' : A.UI_COPY.videoTitle;
     }
     const cancelBtn = $('#btn-video-cancel');
     if (cancelBtn) cancelBtn.classList.toggle('hidden', !activeWait);
@@ -536,7 +536,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   // 去重 key：video:<sceneId>:i2v / video:<headNodeId>:t2v
   function enqueueVideo(opts) {
     opts = opts || {};
-    if (!S.story) { toast('先打开一个故事'); return; }
+    if (!S.story) { toast(A.UI_COPY.needStory); return; }
     if (S.story.mode !== 'choice') { toast('视频生成只在剧情模式可用（那边才有画面区）', true, true); return; }
     if (offlineBlocked('这次出视频')) return;
 
@@ -550,7 +550,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const nodeId = A.treeHeadNodeId();
     const sourceSceneId = mode === 'i2v' ? (opts.sourceSceneId || (A.currentScene() && A.currentScene().id)) : null;
 
-    if (mode === 'i2v' && !sourceSceneId) { toast('还没有当前图：先画一张，或用「按剧情文生视频」', true, true); return; }
+    if (mode === 'i2v' && !sourceSceneId) { toast(A.UI_COPY.videoNeedImage, true, true); return; }
     if (mode === 't2v' && !String(opts.directPrompt || S.story.lastSceneSummary || S.story.premise || '').trim()) {
       toast('这一幕还没有可用的剧情描述：先写几句剧情', true, true); return;
     }
@@ -581,7 +581,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   // 舞台菜单：「以当前图生成视频」/「按剧情文生视频」
   function videoFromCurrentImage() {
     const sc = A.currentScene();
-    if (!sc || isVideoScene(sc)) { toast('还没有当前图：先画一张，或用「按剧情文生视频」', true, true); return; }
+    if (!sc || isVideoScene(sc)) { toast(A.UI_COPY.videoNeedImage, true, true); return; }
     enqueueVideo({ mode: 'i2v', sourceSceneId: sc.id });
   }
 

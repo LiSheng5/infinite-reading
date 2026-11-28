@@ -69,7 +69,7 @@ import { A, toast } from './core.js';
       if (!st.online) state.textContent = '本地服务未启动：写邮件 / 定时主动 / 代下单需要先启动本地服务。';
       else if (!st.hasToken) state.textContent = '本地服务在线，但还没填 token（设置 → 本地服务）。';
       else {
-        const names = { email: '邮件', schedule: '定时主动', payment: '购物支付' };
+        const names = A.UI_COPY.features;   // 与设置里的块标题同一套称呼
         const on = ['email', 'schedule', 'payment'].filter(k => st.features && st.features[k]).map(k => names[k]);
         state.textContent = on.length ? ('已开启：' + on.join('、')) : '都还没在设置里开启。';
       }

@@ -56,7 +56,7 @@
     <Textarea id="wz-role" rows={2} placeholder="你是谁、从哪来、想做什么……" spellcheck="false" />
   </Field>
 
-  <OptFold id="wz-more" sumId="wz-more-sum" sumText="人物 · 风格 · 发展">
+  <OptFold id="wz-more" sumId="wz-more-sum" sumText={appApi.UI_COPY.wizardMoreSummary}>
     <div class="char-editor">
       <p class="char-title">主要人物（姓名 / 性格 / 说话方式）</p>
       <CharRows kind="wizard" rowsId="wz-characters" addId="btn-wz-char-add" variant="cards" />

@@ -106,7 +106,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       const estAfter = estTokens(story);
       const entry = scribeErr
         ? failureEntry('compress', scribeErr, {
-          summary: '手动压缩：' + result.compressedTurns + ' 幕压入摘要栈（本地摘要，质量较低；书记员失败已退回）',
+          summary: '手动压缩：' + result.compressedTurns + ' 幕压入摘要栈（' + A.UI_COPY.compactLocal + '；书记员失败已退回）',
         })
         : {
           type: 'tool', tool: 'compress',
@@ -117,7 +117,9 @@ import { A, renderChat, saveAll, toast } from './core.js';
       saveAll();
       lastUndo = { storyId: sid, snapshot: snapshot };
       // 完成提示：幕数 + 走的路径（本地质量低要写明）+ token 前后（约 A → B，与指示器同口径）
-      const pathText = path === 'scribe' ? '书记员' : (scribeErr ? '本地摘要，质量较低；书记员失败已退回' : '本地摘要，质量较低');
+      const pathText = path === 'scribe'
+        ? '书记员'
+        : (scribeErr ? A.UI_COPY.compactLocal + '；书记员失败已退回' : A.UI_COPY.compactLocal);
       const range = (estBefore > 0 && estAfter > 0)
         ? ('，约 ' + fmtN(estBefore) + ' → ' + fmtN(estAfter) + ' token')
         : '';

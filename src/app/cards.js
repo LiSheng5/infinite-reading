@@ -116,7 +116,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if ($('#rc-example').value.trim()) parts.push('已填示例');
     if ($('#rc-note').value.trim()) parts.push('已填提示');
     const sum = $('#rc-more-sum');
-    if (sum) sum.textContent = parts.length ? parts.join(' · ') : '外貌 · 性格 · 场景 · 其他';
+    if (sum) sum.textContent = parts.length ? parts.join(' · ') : A.UI_COPY.cardMoreSummary;
     const more = $('#rc-more');
     if (autoOpen && parts.length && more && !more.open) more.open = true;
   }

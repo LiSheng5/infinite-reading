@@ -308,7 +308,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if (inp) {
       // 聊天：无卡还有「交给我办件事」的余地；有卡是纯角色对话，占位符收敛成「说点什么」
       inp.placeholder = (S.story && S.story.mode === 'chat')
-        ? '发消息……'
+        ? A.UI_COPY.chatPlaceholder
         : k === 'say' ? '说点什么……'
         : k === 'direct' ? '写一句导演指令（世界里的既成事实）……'
         : '做点什么，或说句话……';

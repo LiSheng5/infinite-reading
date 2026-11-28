@@ -32,6 +32,15 @@
  */
 
 import { Sidecar } from '../../core/sidecar.ts';
+import { A } from '../../app/core.js';
+
+/* 布局 / 选项显示 / 字号 / 宽度 / 密度 / 画幅的显示名与「本对话设置」共用 app/core.js 的 UI_COPY：
+ * 同一件事在「全局设置」和「本对话设置」里的措辞必须一样，两份各写一遍迟早对不上。
+ * 全局没有沉浸档（沉浸是逐故事的阅读态），所以 layout 只取前三档。 */
+const {
+  layout: LAYOUT_LABELS, choices: CHOICES_LABELS, aspects: ASPECT_LABELS,
+  font: FONT_LABELS, width: WIDTH_LABELS, density: DENSITY_LABELS,
+} = A.UI_COPY;
 
 // —— Base URL 下拉（dl-base-url）：常见服务商速选；不内置模型名（省得跟着厂商变动维护）——
 export const BASE_URL_OPTIONS = [
@@ -184,7 +193,7 @@ export const GROUPS = [
           {
             k: 'adv', title: '高级参数', nodes: [
               { k: 'field', id: 's-chat-temp', label: '温度（0~2，越高越发散）', type: 'number', attrs: { step: '0.1', min: '0', max: '2' } },
-              { k: 'field', id: 's-chat-ctx', label: '上下文窗口（token，压缩阈值按它算）', type: 'number', attrs: { min: '0', step: '1000' }, placeholder: '不知道就留空（回退按条数压缩）' },
+              { k: 'field', id: 's-chat-ctx', label: '上下文窗口（token，压缩阈值按它算）', type: 'number', attrs: { min: '0', step: '1000' }, placeholder: A.UI_COPY.ctxPlaceholder },
               { k: 'field', id: 's-chat-params', label: '自定义请求参数（key=value，逗号分隔，并入请求体）', type: 'text', placeholder: 'reasoning_effort=high, top_p=0.95' },
               { k: 'text', id: 's-chat-cap', cls: 'hint' },
             ],
@@ -335,7 +344,7 @@ export const GROUPS = [
           { k: 'text', id: 'model-hint-image', cls: 'hint warn spell-hint hidden' },
           { k: 'field', id: 's-image-key', label: 'API Key', type: 'password', placeholder: 'sk-…' },
           { k: 'select', id: 's-image-aspect', label: '比例', options: [
-            ['16:9', '16:9 横屏'], ['9:16', '9:16 竖屏'], ['1:1', '1:1 方形'], ['custom', '自定义'],
+            ...ASPECT_LABELS, ['custom', '自定义'],
           ] },
           { k: 'grid2', id: 'row-image-wh', items: [
             { k: 'field', id: 's-image-width', label: '宽', type: 'number', attrs: { min: '64', step: '16' }, placeholder: '1280' },
@@ -382,7 +391,7 @@ export const GROUPS = [
             ] },
           ] },
           { k: 'select', id: 's-video-ratio', label: '画面比例（图生视频无效：画幅由首帧决定）', options: [
-            ['16:9', '16:9 横屏'], ['9:16', '9:16 竖屏'], ['1:1', '1:1 方形'], ['4:3', '4:3'], ['3:4', '3:4'], ['21:9', '21:9'],
+            ...ASPECT_LABELS, ['4:3', '4:3'], ['3:4', '3:4'], ['21:9', '21:9'],
           ] },
           testRow({ id: 'btn-test-video', stateId: 'test-video-state' }, '只读探测：不提交任务，所以不花钱。'),
           {
@@ -461,7 +470,7 @@ export const GROUPS = [
         ],
       },
       {
-        id: 'fs-email', legend: '邮件',
+        id: 'fs-email', legend: A.UI_COPY.features.email,
         // 块级折叠：默认关闭的可选服务。展开条件 = 启用过 或 填过关键字段；
         // 状态标签只看启用开关（「填过但没启用」不该显示成已启用）
         opt: true,
@@ -488,7 +497,7 @@ export const GROUPS = [
         ],
       },
       {
-        id: 'fs-schedule', legend: '定时主动',
+        id: 'fs-schedule', legend: A.UI_COPY.features.schedule,
         opt: true,
         fold: {
           auto: 'checked:#s-sched-enabled|filled:#s-sched-quiet',
@@ -513,7 +522,7 @@ export const GROUPS = [
         ],
       },
       {
-        id: 'fs-payment', legend: '购物支付',
+        id: 'fs-payment', legend: A.UI_COPY.features.payment,
         opt: true,
         fold: {
           auto: 'checked:#s-pay-enabled|filled:#s-pay-merchants,#s-pay-categories',
@@ -621,21 +630,21 @@ export const GROUPS = [
         nodes: [
           { k: 'grid2', items: [
             { k: 'select', id: 's-ui-layout', label: '布局', options: [
-              ['auto', '自动（宽屏双栏 / 窄屏堆叠）'], ['split', '双栏（左文右图）'], ['stack', '堆叠（图在上、文在下）'],
+              ['auto', LAYOUT_LABELS.auto], ['split', LAYOUT_LABELS.split], ['stack', LAYOUT_LABELS.stack],
             ] },
             { k: 'select', id: 's-ui-choices', label: '选项显示', options: [
-              ['tray', '收在「灵感」里'], ['always', '始终内联在旁白下'],
+              ['tray', CHOICES_LABELS.tray], ['always', CHOICES_LABELS.always],
             ] },
           ] },
           { k: 'grid2', items: [
             { k: 'select', id: 's-ui-font', label: '字号默认（剧情 / 聊天）', options: [
-              ['sm', '小'], ['md', '中'], ['lg', '大'],
+              ['sm', FONT_LABELS.sm], ['md', FONT_LABELS.md], ['lg', FONT_LABELS.lg],
             ] },
             { k: 'select', id: 's-ui-width', label: '内容宽度默认（剧情 / 聊天）', options: [
-              ['narrow', '窄'], ['standard', '标准'], ['wide', '宽'],
+              ['narrow', WIDTH_LABELS.narrow], ['standard', WIDTH_LABELS.standard], ['wide', WIDTH_LABELS.wide],
             ] },
             { k: 'select', id: 's-ui-density', label: '密度默认（剧情 / 聊天）', options: [
-              ['compact', '紧凑'], ['standard', '标准'],
+              ['compact', DENSITY_LABELS.compact], ['standard', DENSITY_LABELS.standard],
             ] },
           ] },
           { k: 'text', id: 'ui-layout-hint', cls: 'hint' },

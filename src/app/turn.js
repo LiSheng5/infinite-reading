@@ -653,7 +653,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   // 兄弟切换：切到相邻兄弟，沿 active 下探到叶子（续写过的支线会回到它的末端）；不发任何请求
   function switchSiblingFromBubble(nid, dir) {
     if (!S.story || !nid) return;
-    if (S.busy) { toast('正在生成中，等这一步结束再切分支'); return; }   // 沿用 showShelf 的做法
+    if (S.busy) { toast(A.UI_COPY.busySwitchBranch); return; }   // 沿用 showShelf 的做法
     // 数据切换先行、重渲染留在过渡里——快照只认 DOM，先切数据不影响新旧两帧；
     // 顺带保住「每点必达」（视图过渡的 update 回调晚一帧，数据不能等它）。
     // 越界 / 无兄弟：switchSibling 返回 null 且完全不动，也不播动画。

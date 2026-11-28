@@ -15,11 +15,12 @@
   import Select from '../../ui/Select.svelte';
   import Button from '../../ui/Button.svelte';
   import Textarea from './Textarea.svelte';
+  import { A as appApi } from '../../app/core.js';
 
+  // 比例选项：前三条与「模型设置 · 生图模型」的「比例」共用 core.js 文案表，
+  // 工作台只多一个「自定义」（选中它才能手填宽高）
   const ASPECTS = [
-    { value: '16:9', label: '16:9 横屏' },
-    { value: '9:16', label: '9:16 竖屏' },
-    { value: '1:1', label: '1:1 方形' },
+    ...appApi.UI_COPY.aspects.map(([value, label]) => ({ value, label })),
     { value: 'custom', label: '自定义' },
   ];
 </script>
@@ -28,7 +29,7 @@
   <Button id="btn-pw-close">关闭</Button>
 {/snippet}
 
-<Card title="画师工作台" closeId="btn-close-painter" footer={foot}>
+<Card title={appApi.UI_COPY.painterWorkbench} closeId="btn-close-painter" footer={foot}>
   <div class="pw-top">
     <img id="pw-preview" class="pw-preview" alt="" />
     <div class="pw-meta-col">
@@ -45,7 +46,7 @@
 
   <div class="row-inline">
     <Button id="btn-pw-redraw" variant="primary">按此重画</Button>
-    <Button id="btn-pw-force" title="把视觉设定卡的画风与人物设定压进这张图重画">按设定卡强制重画</Button>
+    <Button id="btn-pw-force" title={appApi.UI_COPY.painterForceTitle}>按设定卡强制重画</Button>
     <Button id="btn-pw-reset" variant="ghost" icon="redo" title="丢掉手改，回到画师写的原稿">回到画师原稿</Button>
     <Button id="btn-pw-anchor" variant="ghost" title="重走「试画 4 张候选 → 定视觉设定卡」">锚定画风</Button>
     <span class="hint" id="pw-status"></span>
