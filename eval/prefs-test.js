@@ -2,7 +2,8 @@
  * eval/prefs-test.js —— 设置分层纯逻辑测试（Node、不联网）
  * 覆盖：effective / resolveChatCfg / visibleFor / sanitizePrefs / 导出剥凭证 /
  *       migrateStory 透传清洗 / migrateSettings 补 profiles / 压缩阈值随有效配置走 /
- *       prefs 与 ui 键表（清洗 · 全局默认 · 本对话覆盖 · 合并同源，[11] 段）。
+ *       prefs 与 ui 键表（清洗 · 全局默认 · 本对话覆盖 · 合并同源，[10] 段）/
+ *       温度缺省值单一真源（DEFAULT_TEMPERATURE，[11] 段）。
  */
 'use strict';
 const fs = require('fs');
@@ -293,6 +294,27 @@ console.log('[10] prefs / ui 键表是唯一真源（清洗 · 全局默认 · �
   ok((src.match(/UI_RULES\[/g) || []).length >= 3, 'sanitizeUi / globalValue / storyOverride 都从表里取（≥3 处）');
   ok(/const PREF_RULES = \{/.test(src) && (src.match(/PREF_RULES\[/g) || []).length >= 1,
     'sanitizePrefs 由 PREF_RULES 驱动（顶层键也只有一份）');
+}
+
+console.log('[11] 温度的缺省值只有一个真源（Prefs.DEFAULT_TEMPERATURE）');
+{
+  eq(P.DEFAULT_TEMPERATURE, 0.9, 'Prefs.DEFAULT_TEMPERATURE = 0.9');
+  // 行为：没填温度时，chatShape 回落的正是这个常量
+  const s = Store.migrateSettings({ chat: { baseUrl: 'https://a.example/v1', model: 'm-a' } });
+  eq(P.resolveChatCfg(s, { prefs: {} }).cfg.temperature, P.DEFAULT_TEMPERATURE,
+    '缺省温度 = DEFAULT_TEMPERATURE（不再各处各写一遍）');
+
+  // 静态：五个消费点都引用常量，源码里不再出现第二个 0.9
+  const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const read = p => strip(fs.readFileSync(path.join(__dirname, '..', p), 'utf8'));
+  const JPEG = "toDataURL('image/jpeg', 0.9)";   // 唯一允许的 0.9：入参图片的 JPEG 质量，与温度无关
+  for (const p of ['src/core/providers.ts', 'src/app/core.js', 'src/app/prefsui.js', 'src/app/settings.js']) {
+    const code = read(p);
+    ok(code.includes('DEFAULT_TEMPERATURE'), p + ' 的温度缺省引用 Prefs.DEFAULT_TEMPERATURE');
+    ok(!/\b0\.9\b/.test(code.split(JPEG).join('')), p + ' 没有第二处 0.9 温度字面量');
+  }
+  ok((read('src/core/prefs.ts').match(/\b0\.9\b/g) || []).length === 1,
+    'prefs.ts 里 0.9 只出现一次（DEFAULT_TEMPERATURE 的定义处）');
 }
 
 if (H.failed) {

@@ -3,6 +3,7 @@
  * （测试连接 / 自动测试 / 模型概览在 src/app/modelStatus.js；未保存提示的快照在本文件）
  */
 import { Sidecar } from '../core/sidecar.ts';
+import { Prefs } from '../core/prefs.ts';
 import { Context } from '../core/context.ts';
 import { RoleCard } from '../core/roleCard.ts';
 import { Tree } from '../core/tree.ts';
@@ -140,7 +141,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     S.settings.chat.model = $('#s-chat-model').value.trim();
     S.settings.chat.apiKey = $('#s-chat-key').value.trim();
     S.settings.chat.temperature = parseFloat($('#s-chat-temp').value);
-    if (!Number.isFinite(S.settings.chat.temperature)) S.settings.chat.temperature = 0.9;
+    if (!Number.isFinite(S.settings.chat.temperature)) S.settings.chat.temperature = Prefs.DEFAULT_TEMPERATURE;
     S.settings.chat.contextWindow = Math.max(0, parseInt($('#s-chat-ctx').value, 10) || 0);
     // 手填参数原样并入请求体（providers.ts 的 mergeExtraParams）
     S.settings.chat.extraParams = $('#s-chat-params').value.trim();

@@ -5,6 +5,7 @@
  * 真实导出转接进 A；其余 app 模块 `import { A } from './core.js'`，不再碰全局 IR。
  */
 import { Store } from '../core/store.ts';
+import { Prefs } from '../core/prefs.ts';
 import { ModelCapabilities as Cap } from '../core/modelCapabilities.ts';   // 模型能力登记表
 import { sleep, clone } from '../core/tree.ts';
 import { createConfirmQueue } from '../core/confirmQueue.ts';
@@ -354,7 +355,7 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
       apiKey: sub.apiKey || c.apiKey,
       model: sub.model || c.model,
       temperature: Number.isFinite(+sub.temperature) ? +sub.temperature
-        : (Number.isFinite(+c.temperature) ? +c.temperature : 0.9),
+        : (Number.isFinite(+c.temperature) ? +c.temperature : Prefs.DEFAULT_TEMPERATURE),
     };
   }
 

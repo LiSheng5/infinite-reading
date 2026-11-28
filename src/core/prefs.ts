@@ -245,6 +245,12 @@
 
   /* ---------------- 主模型配置 ---------------- */
 
+  /* 采样温度的缺省值 = 唯一真源。
+   * 曾经散在五处硬编码（providers.ts 的请求体、core.js 的子模型解析、prefsui.js / settings.js
+   * 两个设置面板、本文件的 chatShape），注释还写着「不要再引入第三个默认值」——
+   * 现在只留这一个常量，谁要缺省值都引用它（Prefs.DEFAULT_TEMPERATURE）。 */
+  const DEFAULT_TEMPERATURE = 0.9;
+
   // 一条主模型配置的字段形状（profile 与 settings.chat 共用）：
   // provider / baseUrl / apiKey / model / temperature / contextWindow / extraParams。
   // 厂商独有的形参（思考档位等）不进这个形状——它们写在 extraParams 里，原样并入请求体。
@@ -264,7 +270,7 @@
       baseUrl: pick('baseUrl') || '',
       apiKey: pick('apiKey') || '',
       model: pick('model') || '',
-      temperature: Number.isFinite(+src.temperature) ? +src.temperature : (Number.isFinite(+base.temperature) ? +base.temperature : 0.9),
+      temperature: Number.isFinite(+src.temperature) ? +src.temperature : (Number.isFinite(+base.temperature) ? +base.temperature : DEFAULT_TEMPERATURE),
       contextWindow: (+src.contextWindow > 0) ? Math.floor(+src.contextWindow) : ((+base.contextWindow > 0) ? Math.floor(+base.contextWindow) : 0),
       extraParams: (src.extraParams != null && src.extraParams !== '') ? src.extraParams : (base.extraParams || ''),
     };
@@ -340,6 +346,7 @@
     TOOL_KEYS,
     SECRET_KEY_RE,
     LAYOUT_VALUES,
+    DEFAULT_TEMPERATURE,
     FONT_SCALE, CONTENT_WIDTH, DENSITY,
     SPLIT_MIN, SPLIT_MAX, SPLIT_DEFAULT, clampSplitRatio,
     toolCategory,

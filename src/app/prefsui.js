@@ -324,7 +324,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       contextWindow: Math.max(0, parseInt($('#mp-ctx').value, 10) || 0),
       extraParams: $('#mp-params').value.trim(),
     };
-    if (!Number.isFinite(base.temperature)) base.temperature = 0.9;
+    if (!Number.isFinite(base.temperature)) base.temperature = Prefs.DEFAULT_TEMPERATURE;
     const list = (S.settings.profiles = S.settings.profiles || []);
     if (mpEditingId && mpEditingId.indexOf('copy:') === 0) {
       const copyKey = $('#mp-copy-key') && $('#mp-copy-key').checked && mpCopySource;
