@@ -21,10 +21,10 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = H.ROOT;
 const {
   errorText, shortError, failureEntry,
-} = require(path.join(ROOT, 'src', 'core', 'errors.ts'));
+} = H.loadCore('errors');
 
 const { ok, eq } = H;
 

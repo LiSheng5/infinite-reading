@@ -10,13 +10,12 @@
  *
  * 用法：node eval/shelf-index-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
 
 // 垫上 localStorage：让 store.ts 走「无 IndexedDB → localStorage」回退路径，
 // 测试直接读写原始键造旧索引夹具。
 H.installLocalStorage();
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const core = H.loadCore;
 
 const Store = core('store').Store;
 const Search = core('search').Search;

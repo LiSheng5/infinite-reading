@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const core = H.loadCore;
 
 const P = core('prefs').Prefs;
 const C = core('context').Context;

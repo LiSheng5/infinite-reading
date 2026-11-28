@@ -15,7 +15,7 @@ const path = require('path');
 const { compile } = require('svelte/compiler');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = H.ROOT;
 const check = H.check;
 
 const SRC_DIR = path.join(ROOT, 'src');

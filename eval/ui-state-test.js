@@ -27,8 +27,8 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
-const { createConfirmQueue } = require(path.join(ROOT, 'src', 'core', 'confirmQueue.ts'));
+const ROOT = H.ROOT;
+const { createConfirmQueue } = H.loadCore('confirmQueue');
 
 const { ok, eq } = H;
 

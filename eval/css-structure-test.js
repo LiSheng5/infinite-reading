@@ -26,7 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = H.ROOT;
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join('/');
 // src/ 全量遍历（两节都要用）：walkFiles 已按扩展名过滤

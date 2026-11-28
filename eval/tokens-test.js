@@ -32,7 +32,7 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = H.ROOT;
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const TOK = read('css/tokens.css');        // 令牌真源（:root）
@@ -147,7 +147,7 @@ const allVars = new Set([...tokenNames, ...motionVars]);
 const JS_WRITTEN = new Set(['--split-ratio', '--content-w', '--density', '--font-scale']);
 
 // 声明表（真源）
-const MotionApi = require(path.join(ROOT, 'src', 'core', 'motion.ts')).Motion;
+const MotionApi = H.loadCore('motion').Motion;
 const ANIMATIONS = MotionApi.ANIMATIONS;
 
 /* ---------- 1. 必需令牌 ---------- */

@@ -22,8 +22,8 @@ const path = require('path');
 const fs = require('fs');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
-const Sidecar = require(path.join(ROOT, 'src', 'core', 'sidecar.ts')).Sidecar;
+const ROOT = H.ROOT;
+const Sidecar = H.loadCore('sidecar').Sidecar;
 if (!Sidecar || typeof Sidecar.start !== 'function') {
   console.error('加载失败：Sidecar 导出缺失');
   process.exit(1);

@@ -11,11 +11,10 @@
  *   - 手工构造一个 deflate（方法 8）压缩的包，验证读取路径能解开第三方工具的产物
  * 用法：node eval/zip-smoke.js
  */
-const path = require('path');
 const zlib = require('zlib');
 
 const H = require('./_harness.js');
-const Zip = require(path.join(__dirname, '..', 'src', 'core', 'zip.ts')).Zip;
+const Zip = H.loadCore('zip').Zip;
 if (!Zip || typeof Zip.build !== 'function' || typeof Zip.read !== 'function') {
   console.error('加载失败：Zip 导出缺失');
   process.exit(1);

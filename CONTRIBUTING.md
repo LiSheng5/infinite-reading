@@ -44,7 +44,7 @@ css/{base,home,shelf,read,overlays,responsive,settings,branch,icons}.css   9 个
 css/motion.css          动效政策收口 + @keyframes 唯一定义点 + 暂停规则
 eval/run.js             离线评测（不花 API）
 eval/mock-story.js      评测用的 32 回合长局剧本
-eval/_harness.js        门禁共用脚手架：check / ok / eq / run / finish / summary / walkFiles / installLocalStorage / loadEsm / localMs（不单独跑，不算门禁）
+eval/_harness.js        门禁共用脚手架：check / ok / eq / run / finish / summary / walkFiles / installLocalStorage / loadEsm / localMs / ROOT / loadCore（不单独跑，不算门禁）
 eval/                   44 个门禁脚本 = 40 个 *-test.js + 3 个 *-smoke.js + run.js：tokens / css-structure / comments / error-policy / motion / settings-ids / capability-scope / schema / tree / prefs / chat-mode / backup-pack / store-images / platform / proposals / writeback / features / ui-state / reply-text / zip / 生视频转发 / 客户端重连 / 侧车 …
 sidecar/                可选本地服务（Node 进程，零第三方依赖）：server / scheduler / cron / email / payment / payment-policy / config / db / events / statuses / util
 manifest.webmanifest / sw.js / src/pwa.js   PWA：清单（颜色字段是 __IR_THEME_COLOR__ 占位，构建期从 --bg 展开）、Service Worker、注册
@@ -77,7 +77,8 @@ npm test        # = 3 个 tools 校验（版本号一致性 / 对比度 / 裸调
 - `node eval/app-structure-test.js`：入口 import 顺序、模块行数上限、`A.reg` 键唯一、顶层解构白名单、高频入口（`renderChat` / `saveAll` / `toast`）必须是 `core.js` 的命名导出（调用方不再写 `A.xxx`）。
 - `node eval/platform-test.js`：浏览器能力的两处边界——IndexedDB 开库被**别的标签页挡住**（`blocked`）是瞬时状态，必须能重试且不把会话判死，只有真错误才降级；Service Worker 的 `activate` 只清带 `ir-v` 前缀的旧缓存（同源还挂着别的项目）。
 - `node eval/features-test.js`：主动消息编排（同 `fireId` 只送一次 / 忙时排队 / 条件满足按序投递）；`clear()` 撤回待送时连去重记忆一起清——只清队列会让被撤掉的触达在下次补跑时被静默丢弃。见 `ARCHITECTURE.md §2` 的 `src/core/features.ts` 行。
-- 除 `run.js`（评测报告自成一套格式）与 `motion-test`（自有 `ok(name, cond, detail)` 形态）外，`eval/` 下的门禁都共用 `eval/_harness.js`：两种断言（收货式 `check` / 立即式 `ok` `eq`）、汇总与退出码、`walkFiles()`（递归收文件）、`installLocalStorage()`（无 IndexedDB 时的回退垫片）、`loadEsm()`（动态 import 侧车模块）、`localMs()`（本地时区的日期构造）。新写门禁直接 `require('./_harness.js')` + `run('标题', main)`，不要再抄一份 `check()` 与汇总循环。
+- 除 `run.js`（评测报告自成一套格式）与 `motion-test`（自有 `ok(name, cond, detail)` 形态）外，`eval/` 下的门禁都共用 `eval/_harness.js`：两种断言（收货式 `check` / 立即式 `ok` `eq`）、汇总与退出码、`walkFiles()`（递归收文件）、`installLocalStorage()`（无 IndexedDB 时的回退垫片）、`loadEsm()`（动态 import 侧车模块）、`localMs()`（本地时区的日期构造），以及**路径与模块加载**：`ROOT`（仓库根）与 `loadCore(f)`（`src/core/<f>.ts` 的导出，例 `H.loadCore('zip').Zip`）。新写门禁直接 `require('./_harness.js')` + `run('标题', main)`，不要再抄一份 `check()`、汇总循环或 `path.join(__dirname, '..')`。
+- `acceptance/tools/harness.mjs`：验收脚本（截图 / 运动探针 / 设置冒烟，`npm test` 不跑）的同类取样——`ROOT` 与 `launch()`（headless 浏览器唯一入口，`{ bundled: true }` 退回 playwright 自带 Chromium）。两边不复用同一份：这些脚本是 ESM 且要开浏览器。
 - `tsc --noEmit`：`src/core/*.ts` 的类型检查。
 
 ## 四、代码取向

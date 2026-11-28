@@ -25,7 +25,7 @@ const check = H.check;
 // 垫上 localStorage：store.ts 在没有 IndexedDB 时走这条回退路径
 H.installLocalStorage();
 
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const core = H.loadCore;
 
 const Tree = core('tree');
 const Titles = core('titles').Titles;

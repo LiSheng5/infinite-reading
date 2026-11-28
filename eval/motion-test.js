@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const Motion = require('../src/core/motion.ts').Motion;
 
-const ROOT = path.join(__dirname, '..');
+const { ROOT } = require('./_harness.js');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 let failed = 0;

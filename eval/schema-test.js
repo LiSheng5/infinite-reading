@@ -19,9 +19,8 @@
  *
  * 用法：node eval/schema-test.js（任一不过 → 退出码 1）
  */
-const path = require('path');
 const H = require('./_harness.js');
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const core = H.loadCore;
 
 const Store = core('store').Store;
 const Tree = core('tree').Tree;

@@ -14,9 +14,8 @@
  *
  * 用法：node eval/search-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
-const S = require(path.join(__dirname, '..', 'src', 'core', 'search.ts')).Search;
+const S = H.loadCore('search').Search;
 if (!S) {
   console.error('加载失败：Search 导出缺失');
   process.exit(1);

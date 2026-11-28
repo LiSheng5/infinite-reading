@@ -23,16 +23,12 @@
  * 只新增文件，不改任何现有源码；页面一律 file:// 打开构建出的单文件产物，不联网。
  * Chromium 优先走系统 Chrome（channel:'chrome'），没有则退回 Playwright 自带内核。
  */
-import { createRequire } from 'module';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { Zip } from '../../src/core/zip.ts';
+import { ROOT, launch } from './harness.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = path.join(ROOT, 'acceptance', 'mode-entry', 'shots');
 const APP_URL = pathToFileURL(path.join(ROOT, 'dist', 'single', 'index.html')).href;
 
@@ -129,10 +125,10 @@ async function main() {
 
   let browser;
   try {
-    browser = await chromium.launch({ channel: 'chrome', headless: true });
+    browser = await launch();
   } catch (_) {
     log('系统 Chrome 不可用，退回 Playwright 自带 Chromium');
-    browser = await chromium.launch({ headless: true });
+    browser = await launch({ bundled: true });
   }
   try {
     for (const vp of VIEWPORTS) await runWidth(browser, vp, manifest, png);

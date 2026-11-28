@@ -14,9 +14,8 @@
  *
  * 用法：node eval/videoqueue-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
-const PaintQueue = require(path.join(__dirname, '..', 'src', 'core', 'paintQueue.ts')).PaintQueue;
+const PaintQueue = H.loadCore('paintQueue').PaintQueue;
 if (!PaintQueue || !PaintQueue.create) {
   console.error('加载失败：PaintQueue.create 缺失');
   process.exit(1);

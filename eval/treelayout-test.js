@@ -16,9 +16,8 @@
  *
  * 用法：node eval/treelayout-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
-const TL = require(path.join(__dirname, '..', 'src', 'core', 'treeLayout.ts')).TreeLayout;
+const TL = H.loadCore('treeLayout').TreeLayout;
 if (!TL) {
   console.error('加载失败：TreeLayout 导出缺失');
   process.exit(1);

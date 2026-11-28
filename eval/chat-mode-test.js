@@ -18,8 +18,8 @@
  */
 const path = require('path');
 const H = require('./_harness.js');
-const ROOT = path.join(__dirname, '..');
-const core = (f) => require(path.join(ROOT, 'src', 'core', f + '.ts'));
+const ROOT = H.ROOT;
+const core = H.loadCore;
 
 const { Context } = core('context');
 const { Prefs } = core('prefs');

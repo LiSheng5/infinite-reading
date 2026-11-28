@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = H.ROOT;
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 // 先去注释再扫：头部说明里本来就会出现「thinking / 尺寸」这些词，不该算违规
 const stripComments = (src) => src

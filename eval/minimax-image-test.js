@@ -14,10 +14,9 @@
  *
  * 用法：node eval/minimax-image-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
 
-const P = require(path.join(__dirname, '..', 'src', 'core', 'providers.ts')).ImageProviders;
+const P = H.loadCore('providers').ImageProviders;
 const mm = P && P['minimax-image'];
 if (!mm) {
   console.error('加载失败：ImageProviders["minimax-image"] 缺失');

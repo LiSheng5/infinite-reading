@@ -9,6 +9,8 @@
  *   const H = require('./_harness.js');
  *   H.check('同名覆盖 → 400', r.status === 400, r.status);   // 第三参只在该条失败时打印
  *   H.run('调度器单测', main);                                // main 抛异常也记一条失败并汇总
+ *   const core = H.loadCore;                                 // core('zip').Zip —— 取 src/core/<f>.ts
+ *   fs.readFileSync(path.join(H.ROOT, 'index.html'), 'utf8'); // 仓库根只从这里取
  *
  * 断言有两种风格，输出形态不同，同一个文件里只用一种：
  *   - check + run：结果先进数组，run() 末尾一次性打印 `✔ / ✘` 与 `<标题>：<通过>/<总数> 通过`；
@@ -19,13 +21,24 @@
  *   - 全通过退出码 0，缺一条 1；不主动 process.exit（调用方可能还有子进程 / 临时目录要收尾）；
  *   - 异常不算「另一类结果」：记成一条失败用例进汇总，栈单独打到 stderr，
  *     避免出现「打印了 12/12 通过但退出码 1」这种自相矛盾的输出。
+ *   - 路径与模块加载只走这里：ROOT（仓库根）与 loadCore(f)（src/core/<f>.ts 的导出），
+ *     别在用例里再写一份 path.join(__dirname, '..')。
  */
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
+/* 仓库根（eval/ 的上一级）：各门禁拼绝对路径的唯一起点 */
+const ROOT = path.join(__dirname, '..');
+
 const results = [];
 let failed = 0;
+
+/* 取 src/core/<f>.ts 的导出：loadCore('zip') → { Zip, … }。
+ * 门禁只 require 纯逻辑模块，不发网络请求 —— 这也是 npm test 能离线跑的原因 */
+function loadCore(f) {
+  return require(path.join(ROOT, 'src', 'core', f + '.ts'));
+}
 
 /* 记一条断言（收货式）；detail 是失败现场，成功时不占输出 */
 function check(name, ok, detail) {
@@ -99,7 +112,7 @@ function installLocalStorage() {
 /* 动态 import 侧车模块：loadEsm('scheduler.mjs')。
  * 必须经 file:// URL —— Windows 盘符直接拼路径会被当成 scheme 拒绝 */
 function loadEsm(file) {
-  return import(pathToFileURL(path.join(__dirname, '..', 'sidecar', file)).href);
+  return import(pathToFileURL(path.join(ROOT, 'sidecar', file)).href);
 }
 
 /* 本地时区的「某年某月某日某时某分」→ 毫秒。
@@ -111,6 +124,7 @@ function localMs(y, mo, d, h, mi) {
 module.exports = {
   check, ok, eq, summary, finish, run,
   walkFiles, installLocalStorage, loadEsm, localMs,
+  ROOT, loadCore,
   /* 立即式断言失败了几条 —— 各脚本据此决定退出码 */
   get failed() { return failed; },
 };

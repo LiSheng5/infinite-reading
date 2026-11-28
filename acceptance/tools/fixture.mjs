@@ -38,13 +38,11 @@ import { createRequire } from 'module';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { ROOT, launch } from './harness.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..');
 // 版本号只认根目录 VERSION：夹具目录 acceptance/<版本>/fixture 由它拼出来，
 // 发版只改 VERSION，目录自动跟上（不再有一处要人记着改的写死版本号）。
 const APP_VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
@@ -289,7 +287,7 @@ async function importFile(page, file) {
 async function buildFixture() {
   log('== build：播种真实形态数据 ==');
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'zh-CN', reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const consoleErrors = [];
@@ -746,7 +744,7 @@ async function roundtrip() {
     path: path.join(OUT, a.file),
   })).filter(a => fs.existsSync(a.path));
 
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await launch();
   const results = [];
   try {
     for (const art of artifacts) {
@@ -932,7 +930,7 @@ async function selftest() {
     diffJson(transform({ title: '甲' }, RULES_STORY.normalize), transform({ title: '乙（导入）' }, RULES_STORY.normalize), RULES_STORY).length > 0);
 
   log('== selftest ②：全链路负测试（导入 → 故意改坏 → 再导出 → 必须报差异） ==');
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await launch();
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'zh-CN', reducedMotion: 'reduce' });
     const page = await ctx.newPage();

@@ -12,10 +12,9 @@
  *
  * 用法：node eval/usage-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
-const ROOT = path.join(__dirname, '..');
-const { ChatProviders, normalizeUsage, mergeUsage } = require(path.join(ROOT, 'src', 'core', 'providers.ts'));
+const ROOT = H.ROOT;
+const { ChatProviders, normalizeUsage, mergeUsage } = H.loadCore('providers');
 const chat = ChatProviders['openai-compatible'].chat;
 const CFG = { baseUrl: 'https://api.invalid/v1', apiKey: 'k', model: 'm', temperature: 0.7 };
 

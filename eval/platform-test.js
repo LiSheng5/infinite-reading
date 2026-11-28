@@ -21,9 +21,7 @@ const path = require('path');
 const fs = require('fs');
 const vm = require('vm');
 
-const { check, run } = require('./_harness.js');
-
-const ROOT = path.join(__dirname, '..');
+const { check, run, ROOT, loadCore } = require('./_harness.js');
 
 /* ---------------- 1. IndexedDB 开库状态机 ---------------- */
 
@@ -70,7 +68,7 @@ const settle = p => p.then(v => ({ ok: true, value: v }), e => ({ ok: false, err
 async function checkStorage() {
   const idb = makeIdb();
   global.indexedDB = idb;                       // storage.ts 只在加载时做一次能力检测
-  const Storage = require(path.join(ROOT, 'src', 'core', 'storage.ts')).Storage;
+  const Storage = loadCore('storage').Storage;
   check('Storage 判定 IndexedDB 可用（否则本段覆盖不到开库路径）', Storage.available === true);
 
   // ① blocked：拒绝这次尝试，但不当成「库坏了」

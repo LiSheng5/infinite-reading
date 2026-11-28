@@ -18,16 +18,11 @@
  *    截图前把鼠标移到中性点（阅读页特意悬停舞台，让舞台按钮完整显示）并等动效稳定。
  *  - 只截 viewport（fullPage:false），deviceScaleFactor=1。
  */
-import { createRequire } from 'module';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { ROOT, launch } from './harness.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..');
 // 版本号只认根目录 VERSION：默认产出目录 acceptance/<版本>/shots 由它拼出来
 const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 // 产出目录默认是迁移基线；--out=<相对 ROOT 的目录> 可改写
@@ -211,7 +206,7 @@ async function main() {
     console: [],
   };
 
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await launch();
   try {
     for (const vp of VIEWPORTS) {
       if (args.width && String(vp.width) !== String(args.width)) continue;

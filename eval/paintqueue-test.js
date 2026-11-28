@@ -22,10 +22,9 @@
  *
  * 用法：node eval/paintqueue-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
 
-const PQ = require(path.join(__dirname, '..', 'src', 'core', 'paintQueue.ts')).PaintQueue;
+const PQ = H.loadCore('paintQueue').PaintQueue;
 if (!PQ || typeof PQ.create !== 'function') {
   console.error('加载失败：PaintQueue 导出缺失');
   process.exit(1);

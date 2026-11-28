@@ -16,8 +16,8 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
-const { WriteBack } = require(path.join(ROOT, 'src', 'core', 'writeBack.ts'));
+const ROOT = H.ROOT;
+const { WriteBack } = H.loadCore('writeBack');
 
 const { ok, eq } = H;
 

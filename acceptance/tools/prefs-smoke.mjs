@@ -6,14 +6,10 @@
  * 覆盖：设置屏挂载 / id 就位 / 保存读回 / 折叠块自动展开两条规则 / 分组切换；
  *       本对话面板下钻（滚动 / 焦点 / Esc 层级）/ 人物行卡 / sticky 保存栏 / 判变禁用。
  */
-import { createRequire } from 'module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { ROOT, launch } from './harness.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const APP = pathToFileURL(path.join(ROOT, 'dist', 'single', 'index.html')).href;
 
 const out = [];
@@ -63,7 +59,7 @@ async function run(browser, label, fn) {
   await page.close();
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await launch();
 
 // ============ 设置屏 + 本对话设置 ============
 await run(browser, 'svelte: ', async (page, ok) => {

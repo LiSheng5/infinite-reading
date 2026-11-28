@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const H = require('./_harness.js');
 
-const { BackupPack } = require(path.join(__dirname, '..', 'src', 'core', 'backupPack.ts'));
+const { BackupPack } = H.loadCore('backupPack');
 
 const { ok, eq } = H;
 
@@ -89,8 +89,8 @@ eq(base.sidecar.token, SECRET, '不修改调用方 settings（先 clone 再剥�
 console.log('[2] buildBackupZip：并发上限 4、清单顺序与串行一致、进度单调');
 
 async function zipChecks() {
-  const { Store } = require(path.join(__dirname, '..', 'src', 'core', 'store.ts'));
-  const { Zip } = require(path.join(__dirname, '..', 'src', 'core', 'zip.ts'));
+  const { Store } = H.loadCore('store');
+  const { Zip } = H.loadCore('zip');
 
   const ids = [];
   for (let i = 1; i <= 9; i++) ids.push('img-' + i);

@@ -14,14 +14,12 @@
  *   --json     追加机器可读的 JSON 结果（CI 解析用）
  *   --no-fail  忽略退出码（默认：总分低于基线或校验未全中 → 退出 1）
  */
-const path = require('path');
-
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const { loadCore: core } = require('./_harness.js');
 
 const Context = core('context').Context;
 const Store = core('store').Store;
 const RoleCard = core('roleCard').RoleCard;
-const { MockStory } = require(path.join(__dirname, 'mock-story.js'));
+const { MockStory } = require('./mock-story.js');
 
 /* 三个「探针 / 归档 / 工具」小节共用的结果收集器 */
 const pushTo = out => (name, hit, detail) => out.push({ name: name, hit: !!hit, detail: detail || '' });

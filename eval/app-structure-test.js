@@ -14,14 +14,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 // 本文件是 ESM，公用脚手架是 CJS：经 createRequire 取同一个实例
 const H = createRequire(import.meta.url)('./_harness.js');
 const ok = H.ok;
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = H.ROOT;
 const APP_DIR = path.join(ROOT, 'src', 'app');
 const ENTRY = 'src/main.js';
 

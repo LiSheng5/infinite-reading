@@ -36,16 +36,11 @@
  *  - html[data-motion] 静态为 rich，跑前校验一次；上下文 reducedMotion 取 no-preference。
  *  - 截图不开 animations:'disabled'——要的就是动画进行中的中间帧。
  */
-import { createRequire } from 'module';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { ROOT, launch } from './harness.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '..', '..');
 const APP_URL = pathToFileURL(path.join(ROOT, 'dist', 'single', 'index.html')).href;
 const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
 
@@ -664,7 +659,7 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
 
   log('== rich  out=' + path.relative(ROOT, outDir) + ' ==');
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await launch();
   let run;
   try {
     run = await runProbe(browser, args, outDir);

@@ -18,10 +18,9 @@
  *
  * 用法：node eval/features-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
 
-const Features = require(path.join(__dirname, '..', 'src', 'core', 'features.ts')).Features;
+const Features = H.loadCore('features').Features;
 if (!Features || typeof Features.accept !== 'function') {
   console.error('加载失败：Features 导出缺失');
   process.exit(1);

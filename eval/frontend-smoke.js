@@ -14,10 +14,7 @@
  *
  * 用法：node eval/frontend-smoke.js
  */
-const path = require('path');
-const { check, run } = require('./_harness.js');
-
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const { check, run, loadCore: core } = require('./_harness.js');
 
 const S = core('sidecar').Sidecar;
 if (!S) {

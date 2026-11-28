@@ -24,7 +24,7 @@ const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 const H = require('./_harness.js');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = H.ROOT;
 const SCRIPT = path.join(ROOT, 'tools', 'video-proxy.mjs');
 const SRC = fs.readFileSync(SCRIPT, 'utf8');
 

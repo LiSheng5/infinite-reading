@@ -30,9 +30,8 @@
  *
  * 用法：node eval/tree-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const core = H.loadCore;
 
 const T = core('tree').Tree;
 const S = core('store').Store;

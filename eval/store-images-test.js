@@ -14,11 +14,10 @@
  * indexedDB 占位对象让它判定「可用」，再把 Storage 的读写方法换成进程内 Map——
  * store 只通过 Storage 这个门面访问存储，换掉门面就等价于换掉整个后端（不需要伪造事务 / 游标）。
  */
-const path = require('path');
 const H = require('./_harness.js');
 
 global.indexedDB = {};
-const core = f => require(path.join(__dirname, '..', 'src', 'core', f + '.ts'));
+const core = H.loadCore;
 
 const Storage = core('storage').Storage;
 if (!Storage || !Storage.available) {

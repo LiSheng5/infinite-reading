@@ -14,10 +14,9 @@
  *
  * 用法：node eval/proposals-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
 
-const P = require(path.join(__dirname, '..', 'src', 'core', 'proposals.ts')).Proposals;
+const P = H.loadCore('proposals').Proposals;
 if (!P) {
   console.error('加载失败：Proposals 导出缺失');
   process.exit(1);

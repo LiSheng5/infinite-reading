@@ -17,9 +17,8 @@
  *
  * 用法：node eval/video-provider-test.js
  */
-const path = require('path');
 const H = require('./_harness.js');
-const P = require(path.join(__dirname, '..', 'src', 'core', 'providers.ts'));
+const P = H.loadCore('providers');
 const V = P.VideoProviders;
 const fetchWithTimeout = P.fetchWithTimeout;
 const mm = V && V['minimax-video'];
