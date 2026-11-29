@@ -6,6 +6,7 @@
  */
 import { Prefs } from '../core/prefs.ts';
 import { onOpen as storyPanelOpen } from '../screens/storyPrefs/panel.svelte.js';
+import { LOCKED_TIP } from '../core/featureFlags.ts';
 import { A, renderChat, saveAll, toast } from './core.js';
 
 
@@ -66,10 +67,19 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   // 显示某分组；窄屏进「详情」态（列表 → 下钻），桌面始终左导航 + 右内容
+  // 停用期的分组锁（见 featureFlags.ts）：真源在设置屏渲染的 aria-disabled 上，
+  // 这里只读、不重复配置——加一个分组锁只要动 settingsForm.js 的 GROUPS 一处。
+  function groupLocked(g) {
+    const btn = document.querySelector('#set-nav .set-nav-item[data-group="' + g + '"]');
+    return !!(btn && btn.getAttribute('aria-disabled') === 'true');
+  }
+
   function openSettingsGroup(group) {
     const shell = $('#set-shell');
     if (!shell) return;
     const g = SETTINGS_GROUPS.has(group) ? group : 'g-models';
+    // 锁住的分组点不进：就地弹一句，不切面板（否则窄屏会下钻进一个「已锁」的组）
+    if (groupLocked(g)) { toast(LOCKED_TIP); return; }
     document.querySelectorAll('#set-panels .set-panel').forEach(sec => {
       sec.classList.toggle('hidden', sec.dataset.group !== g);
     });
@@ -154,18 +164,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
 
   function syncAdvPanels() {
     document.querySelectorAll('#modal-settings details.adv[data-auto]').forEach((d) => {
-      const tag = d.querySelector('.adv-tag');
-      // 停用位（featureFlags.ts）：状态标签改说「重构中」，不再按「已配置 / 已启用」算——
-      // 那两句话在停用期是误导（配置还在，但改了也不生效）。展开与否交给块配置的 open。
-      if (d.dataset.frozen) {
-        if (tag) {
-          tag.textContent = d.dataset.frozen;
-          tag.classList.remove('on');
-          tag.classList.add('frozen');
-        }
-        return;
-      }
       const on = ruleOn(d, d.dataset.auto);
+      const tag = d.querySelector('.adv-tag');
       if (tag) {
         // 状态标签：块级折叠用 data-status（与展开规则分开），其余沿用展开规则本身
         const st = d.dataset.status ? ruleOn(d, d.dataset.status) : on;

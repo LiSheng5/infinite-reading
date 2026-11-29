@@ -350,6 +350,7 @@ async function runEmpty(page, snap, vp, manifest) {
   await page.waitForSelector('#modal-settings:not(.hidden)');
   await sleep(500);
   await snap('settings-nav');   // 只有窄屏会截
+  const LOCKED_GROUPS = { 'g-image': IMAGE_VIDEO_DISABLED, 'g-tools': SIDECAR_DISABLED };
   const groups = [
     ['settings-models', 'g-models'], ['settings-subs', 'g-subs'], ['settings-image', 'g-image'],
     ['settings-tools', 'g-tools'], ['settings-data', 'g-data'], ['settings-look', 'g-look'],
@@ -357,6 +358,12 @@ async function runEmpty(page, snap, vp, manifest) {
     // 全局设置没有这个分组了；PLAN 里的 settings-story 条目保留不重排（序号 = 文件名前缀）。
   ];
   for (const [key, group] of groups) {
+    if (LOCKED_GROUPS[group]) {
+      // 分组锁在侧边栏（aria-disabled）：点不进去，字段无从截起——记一条，别让整轮断在这里
+      manifest.skipped.push({ item: key, state: 'empty', width: vp.width,
+        reason: '分组锁定（src/core/featureFlags.ts）：侧边栏「' + group + '」不可进入，停在原分组' });
+      continue;
+    }
     if (await page.locator('#set-back:not(.hidden)').count()) await page.click('#set-back');
     await page.click(`.set-nav-item[data-group="${group}"]`);
     await sleep(400);
@@ -816,25 +823,10 @@ async function runSeeded(page, snap, vp, manifest) {
   };
 
   if (SIDECAR_DISABLED) {
-    // 停用期：「＋」菜单里的写邮件 / 代下单 / 定时主动都是 disabled，两个弹窗和那一跳都到不了。
-    // 这三块字段现在住在设置「工具与服务」里，改成从设置页拍——入口 disabled 本身就是待拍的现状。
-    manifest.skipped.push({ item: 'modal-email / modal-payment', state: 'seeded', width: vp.width,
-      reason: '本地服务三件套停用：＋菜单入口 disabled（src/core/featureFlags.ts 的 SIDECAR_DISABLED）' });
-    await page.click('#btn-hud-shelf');
-    await page.waitForSelector('#side-panel.open', { timeout: 8000 }).catch(() => {});
-    await page.click('#btn-sidebar-shelf');
-    await page.waitForSelector('#screen-shelf:not(.hidden)');
-    await page.click('#btn-shelf-settings');
-    await page.waitForSelector('#modal-settings:not(.hidden)');
-    await page.click('.set-nav-item[data-group="g-tools"]');
-    await sleep(400);
-    await page.evaluate(() => { const d = document.getElementById('fs-schedule'); if (d) d.open = true; });
-    await sleep(300);
-    await page.locator('#fs-schedule').scrollIntoViewIfNeeded().catch(() => {});
-    await sleep(400);
-    await snap('settings-schedule');
-    await page.click('#btn-close-settings');
-    await sleep(300);
+    // 停用期：「＋」菜单三个入口是 disabled，设置里「工具与服务」整组锁住（侧边栏点不进去），
+    // 写邮件 / 代下单两个弹窗、定时主动那一跳、三块设置字段全都到不了——直接记 skipped，不做无用点击。
+    manifest.skipped.push({ item: 'modal-email / modal-payment / settings-schedule', state: 'seeded', width: vp.width,
+      reason: '本地服务三件套停用（src/core/featureFlags.ts 的 SIDECAR_DISABLED）：＋菜单入口 disabled、设置分组锁定' });
   } else {
     await openFeatureMenu();
     await page.click('#btn-feat-email');

@@ -466,42 +466,34 @@ fieldset.feature-off legend { color: var(--ink-dim); }
   #modal-settings fieldset { margin-bottom: 26px; }
 }
 
-/* 生图 / 生视频重构期整块停用（开关在 src/core/featureFlags.ts）：字段压暗、点不动，
-   但标题与顶部那句说明保持原对比度——目的是「看得见有这个功能，但填不了」。 */
-/* 停用期整块 disabled（开关在 src/core/featureFlags.ts）：字段看得见、改不了。
-   文本类控件不用整体透明度——那会让字变虚、像没渲染完；改成「灰底 + 淡边 + 次要字色」，
-   一眼是「读得到、填不进」。按钮仍走透明度（css/base.css 的 .ui-btn:disabled）。 */
-#modal-settings fieldset:disabled input:not([type="checkbox"]):not([type="radio"]),
-#modal-settings fieldset:disabled select,
-#modal-settings fieldset:disabled textarea {
-  opacity: 1;
+/* 重构期锁住的分组（settingsForm.js 的 GROUPS.locked → aria-disabled）：
+   文字压到次要色、不响应悬停高亮，但没有真 disabled——那样 Chrome 不派发鼠标事件，
+   title 气泡就不弹了。点击由 prefsui.js 的 openSettingsGroup() 拦下并给 toast。 */
+#modal-settings .set-nav-item[aria-disabled="true"] {
   color: var(--ink-faint);
-  border-color: var(--line);
-  background: var(--surface-2);
   cursor: not-allowed;
 }
 
-#modal-settings fieldset:disabled input[type="checkbox"],
-#modal-settings fieldset:disabled input[type="radio"],
-#modal-settings fieldset:disabled input[type="range"],
-#modal-settings fieldset:disabled button,
-#modal-settings fieldset:disabled .ui-btn {
-  opacity: .45;
-  cursor: not-allowed;
+#modal-settings .set-nav-item[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--ink-faint);
+  transform: none;
 }
 
-/* 折叠块的停用位（本地服务三件套）：<details> 照旧可点开——看得见才叫「看得见有这个功能」，
-   禁用的只有里面那层 fieldset。这里把那层 fieldset 的默认边框 / 内边距去掉，
-   免得灰框打断「标题 + 说明 + 字段」的同一段排版。 */
-#modal-settings fieldset.fold-frozen {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-inline-size: 0;
+/* 锁住的分组在导航上带一个「测试中」小标：只压淡颜色看不出来（--ink-faint 与 --ink-dim 太近），
+   加一颗琥珀小 pill 才一眼可辨。悬停另有 title 气泡说「测试中，后续开放」。
+   窄屏那枚「›」也一并藏掉——它是在暗示「可进入」，而这些项进不去。 */
+#modal-settings .set-nav-item .nav-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0;
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
-/* 停用期状态标签改说「重构中」：不能再显示「已启用 / 未启用」，那会让人以为还能配 */
-#modal-settings .adv-tag.frozen { color: var(--ink-dim); }
+#modal-settings .set-nav-item[aria-disabled="true"] .ic { display: none; }
 
 /* 侧车离线时给整个折叠块压暗（renderSidecarStatus 给 <details> 加 .feature-off）：
    这条是 Svelte 重写后丢的——旧实现里三块是 fieldset，选择器只写了 fieldset。 */

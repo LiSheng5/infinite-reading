@@ -39,7 +39,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | `src/core/prefs.ts` | 本对话偏好（设置分层，**纯逻辑**）：`story.prefs` 清洗、「本对话覆盖 → 全局默认」解析、主模型配置解析、导出剥凭证 | `sanitizePrefs`、`effective` / `effectiveInfo`、`resolveChatCfg`、`visibleFor`、`exportPrefs`、`stripSecrets` |
 | `src/core/modelCapabilities.ts` | 上下文窗口参考表（默认**全空**，不预置厂商数据；厂商形参不进表） | `find`、`contextWindowOf`、`summarize`、`formatWindow` |
 | `src/core/deploy.ts` | 部署形态判断（只读 `location`，**只用于文案**）：本机 / `file://` 为本地，其余域名视为纯静态托管 | `isRemote` |
-| `src/core/featureFlags.ts` | 功能停用位（与部署形态无关）：两处重构期停用的唯一开关 + 共用文案（生图 / 生视频、本地服务三件套） | `IMAGE_VIDEO_DISABLED/NOTE/SHORT`、`SIDECAR_DISABLED/NOTE/SHORT` |
+| `src/core/featureFlags.ts` | 功能停用位（与部署形态无关）：两处重构期停用的唯一开关 + 共用文案（分组锁气泡、执行面原因） | `IMAGE_VIDEO_DISABLED/SHORT`、`SIDECAR_DISABLED/SHORT`、`LOCKED_TIP` |
 | `src/core/roleCard.ts` | SillyTavern V2/V3 PNG 角色卡解析 | `parsePNG`、`normalize`、`worldCharacter`、`sourceLabel` |
 | `src/core/zip.ts` | 极简 ZIP 读写（**零依赖、手写**）：带原图备份打包 / 解包 | `build`、`read`、`crc32` |
 | `src/core/sidecar.ts`（测试中） | 可选本地服务的客户端：`/health` 探测与离线降级、token、`api()`、SSE 退避重连（重连与复探共用一条退避链，计时器只有 `probeTimer` 一个、`stop()` 必清，见 `eval/sidecar-client-test.js`） | `probe`、`api`、`on`、`status`、`configure` |
@@ -416,20 +416,30 @@ PWA 是「装个帽子」，不是「换条路」：`src/pwa.js` 在 https / `lo
 - 浏览器直连第三方 API 会被 CORS 拦，无法在纯前端层面解决。
 - **两处重构期停用**（开关都在 `src/core/featureFlags.ts`，与部署形态无关；改回 `false` 即恢复）。
 
-  **A. 生图 / 生视频：整条链停用**（`IMAGE_VIDEO_DISABLED`）。三处同时生效，改一处不够：
-  ① 设置里 `g-image` 组的两个块带 `disabled: true`，`SettingsScreen.svelte` 把整块 `<fieldset disabled>`（字段看得见、点不动），块顶挂一句说明；
-  ② 舞台三个按钮（`#btn-stage-painter` / `#btn-stage-gen` / `#btn-stage-video`，Svelte 里 `disabled={IMAGE_VIDEO_DISABLED}`）与顶栏 `index.html` 的 `#btn-manual-gen` / `#btn-manual-video`（静态壳，在 `main.js` 里按 id 关）；
-  ③ `round.js` 的 `imageModelReady()` 直接返回 false，`request_image` 不注入，chip 上写「重构中，暂不可用」。
-  重构完成后这两块仍应保留「🧪 测试中」标题（厂商的接口形状 / 参数名 / 计费变动频繁，不承诺向后兼容）。
+  **判定的分界**：**配置面**（设置侧边栏的分组）与**执行面**（舞台 / 顶栏 / ＋菜单 / 工具注入）必须各自关门——分组锁住只表示配不了，管不住「点了会不会跑」。所以每个停用位都有两套落点。
 
-  **B. 本地服务三件套（邮件 / 定时主动 / 代下单）：停用**（`SIDECAR_DISABLED`）。四处同时生效：
-  ① 设置里 `fs-sidecar` + `fs-email` / `fs-schedule` / `fs-payment` 带 `disabled: true`；四块都是**折叠块**，`SettingsScreen.svelte` 的 fold 分支在 `<details>` 里再套一层 `<fieldset class="fold-frozen" disabled>`——summary 照旧可点开（看得见），字段改不了。`fs-sidecar` 另带 `open: true`，停用期默认展开。
-  ② 折叠块状态标签由 `prefsui.js` 的 `syncAdvPanels()` 读 `data-frozen` 写成「重构中」——停用期不再按 `fold.on` 算「已启用 / 未启用」，那是误导。
-  ③ `features.js` 的 `sidecarFeatureWhy()` 首行返回 `SIDECAR_SHORT`：工具注入（`round.js` 的 `toolInjection`）与聊天 chip 的原因都从这一处派生。
-  ④ `sidecar.js` 的 `renderSidecarStatus()` / `renderFeatureBar()` / `sidecarOffHint()`：状态行写「状态：重构中，暂不可用」，`＋` 菜单三个入口 `disabled` 且 `title` 说明原因，不叫用户去启动一个没有意义的进程。
-- **纯静态托管没有本地进程**：GitHub Pages / Cloudflare Pages 上，本地服务三件套、ComfyUI 本地生图、`tools/video-proxy.mjs` CORS 中转（均标注 🧪 测试中）分别依赖本机 Node 进程、本机 `:8188`、本地转发端口，因此不可用。**入口与字段照常渲染，点了明示原因**，这是刻意的：让人看得见能力形态，而不是藏起来。
+  **共同的分组锁机制**（两处共用，只写一次）：`settingsForm.js` 的 GROUPS 上给分组加 `locked: <开关>`；`SettingsScreen.svelte` 把它渲染成 `aria-disabled="true"` + `title="测试中，后续开放"` + 一颗 `.nav-tag`「测试中」小标——**不用原生 `disabled`**，Chrome 下 disabled 的按钮不派发鼠标事件，`title` 气泡就弹不出来。点击由 `prefsui.js` 的 `openSettingsGroup()` 里 `groupLocked()` 拦下并 `toast(LOCKED_TIP)`，判定只读 DOM 上的 `aria-disabled`，不另存一份名单。
+
+  **A. 生图 / 生视频：整条链停用**（`IMAGE_VIDEO_DISABLED`）。
+  ① 配置面：`g-image`（生图与画风）整组锁——组里全是这条链的东西，锁掉不误伤；
+  ② 舞台三个按钮（`#btn-stage-painter` / `#btn-stage-gen` / `#btn-stage-video`，Svelte 里 `disabled={IMAGE_VIDEO_DISABLED}`，`title` 换成 `IMAGE_VIDEO_SHORT`）与顶栏 `index.html` 的 `#btn-manual-gen` / `#btn-manual-video`（静态壳，在 `main.js` 里按 id 关）；
+  ③ `round.js` 的 `imageModelReady()` 直接返回 false，`request_image` 不注入，chip 上写「重构中，暂不可用」。
+  重构完成后这两个分组仍应保留「🧪 测试中」标题（厂商的接口形状 / 参数名 / 计费变动频繁，不承诺向后兼容）。
+
+  **B. 本地服务三件套（邮件 / 定时主动 / 代下单）：停用**（`SIDECAR_DISABLED`）。
+  ① 配置面：`g-tools`（工具与服务）整组锁——**注意这组里还有「生成过程」**（展示思考链 / 下发工具开关 / 降级记录），它跟重构无关，锁整组等于一并挡住。这是权衡后的选择（停用期自用、图省事），不是疏忽；将来若要放开「生成过程」，把它挪出 `g-tools` 再锁。
+  ② `features.js` 的 `sidecarFeatureWhy()` 首行返回 `SIDECAR_SHORT`：工具注入（`round.js` 的 `toolInjection`）与聊天 chip 的原因都从这一处派生；
+  ③ `sidecar.js` 的 `renderFeatureBar()`：`＋` 菜单三个入口 `disabled`、`title` 走 `sidecarOffHint()`（停用期返回「重构中」那句，不叫用户去启动一个没有意义的进程），菜单状态行写「重构中，点了不会生效」；
+  ④ `renderSidecarStatus()` 停用期不报「在线 / 未启动」（那会让人以为还能配），改报「状态：重构中，暂不可用」——分组虽已锁，这行仍要正确，因为它也出现在其它读状态的地方。
+
+  **停用期不做的事**：组内不再逐块 `disabled`、不再套 `fold-frozen`、不再有 `data-frozen` 状态标签。理由就是上面那条分界——组进不去，管字段是白费；要恢复时改一个常量，分组自动解锁，不需要把结构改回来。
+- **纯静态托管没有本地进程**：GitHub Pages / Cloudflare Pages 上，本地服务三件套、ComfyUI 本地生图、`tools/video-proxy.mjs` CORS 中转（均标注 🧪 测试中）分别依赖本机 Node 进程、本机 `:8188`、本地转发端口，因此不可用。**入口照常渲染、点了明示原因**，这是刻意的：让人看得见能力形态，而不是藏起来。
   文案分支在 `src/core/deploy.ts` 的 `isRemote()`（`hostname` 为 `localhost` / `127.0.0.1` / `[::1]` 或 `file://` 算本机）：`sidecarOffHint()` 远端返回「此环境不可用 + 怎么办」；`providers.ts` 的 `relayAdvice / relayParen / relayFail` 三条 CORS 中转文案同样分支。本机 / `file://` 里文案**逐字保持原样**。
-  **注意**：两处重构停用期（上一条 A / B）优先于这套分支——生图 / 生视频整块 disabled，原先那两个远端提示节点（`hint-image-env` / `hint-video-env`）与 Base URL 预设的「需本地运行」后缀已随块一起撤掉，别再按旧写法找它们。
+  **注意**：停用期（上一条 A / B）的判断**优先于**这套分支，所以现在这条多数时候走不到：
+  - `sidecarOffHint()` 首行判 `SIDECAR_DISABLED` 就返回「重构中」，`isRemote()` 那句在停用期是死代码；
+  - 生图 / 生视频原先有两个远端提示节点（`hint-image-env` / `hint-video-env`）和 Base URL 预设的「需本地运行」后缀，随分组锁一起撤掉了，别再按旧写法找它们；
+  - 只剩 `providers.ts` 的 `relayAdvice / relayParen / relayFail`（CORS 中转文案）仍会命中——但它属生图 / 生视频链，停用期也触发不到。
+  两处恢复（开关改回 `false`）后，这套分支立刻重新生效，不需要改代码。
 - API Key 明文存 IndexedDB（详见 [`CONTRIBUTING.md`](CONTRIBUTING.md) 的「安全说明」）。
 
 ## 11. 可选本地服务（sidecar）

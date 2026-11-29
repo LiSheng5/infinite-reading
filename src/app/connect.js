@@ -17,6 +17,7 @@
  */
 import { ChatProviders } from '../core/providers.ts';
 import { matchAggregator, matchBaseUrlOption, vendorKeyUrl, vendorKeyName } from '../screens/settings/settingsForm.js';
+import { IMAGE_VIDEO_DISABLED } from '../core/featureFlags.ts';
 import { A, saveAll, toast } from './core.js';
 
   const S = A.state;
@@ -220,6 +221,9 @@ import { A, saveAll, toast } from './core.js';
    * 配置缺失只让这一次作画失败并给出提示，回合正文照常生成、故事照常读——所以「不配也能读故事」成立，
    * 少的只是自动作画。不写成「完全没有影响」，也不写成「必须配好才能读」。 */
   async function showFirstRunGuide() {
+    // 生图 / 生视频停用期不弹这条引导：它的落点是「去配置生图」，而那个分组已锁在侧边栏，
+    // 点了只会得到一句「测试中」——等于把用户骗进一个空动作。
+    if (IMAGE_VIDEO_DISABLED) return;
     const go = await irConfirm(
       '生图、生视频不是必须现在配：不配也能照常读故事，只是不会自动作画，之后随时可以在设置里补上。',
       { title: '接入完成 · 可以开始用了', okText: '去配置生图' },

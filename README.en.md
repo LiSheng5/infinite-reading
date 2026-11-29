@@ -28,10 +28,10 @@ An AI visual novel that never ends: you improvise the story with an LLM, and an 
 
 **🚧 Two areas are being reworked and are frozen for now**:
 
-- **Image / video generation** — both settings sections stay visible but greyed out (nothing editable); the stage 🎨 / 🖌 / 🎬 and the header's "draw this scene / generate video" entries are disabled; the chat image tool is no longer injected. **ComfyUI local generation** and the **`tools/video-proxy.mjs`** local relay belong to the same chain and are equally inactive.
-- **Local sidecar trio (email / proactive scheduling / delegated purchase)** — the "local service" block and the three feature blocks stay visible but greyed out (expanded by default, status tag reads "under rework"); the three matching chat tools are no longer injected and the three entries in the `＋` menu are disabled.
+- **Image / video generation** — the **"Image & style"** group in the settings sidebar is locked ("testing" chip, hover says "under test, coming later", clicking does nothing); the stage 🎨 / 🖌 / 🎬 and the header's "draw this scene / generate video" entries are disabled; the chat image tool is no longer injected. **ComfyUI local generation** and the **`tools/video-proxy.mjs`** local relay belong to the same chain and are equally inactive.
+- **Local sidecar trio (email / proactive scheduling / delegated purchase)** — the **"Tools & services"** group in the settings sidebar is locked the same way (the unrelated "generation process" block is caught too); the three matching chat tools are no longer injected and the three entries in the `＋` menu are disabled.
 
-The entries stay visible so you can see what the features look like before they are finished; the switches live in `src/core/featureFlags.ts` (`IMAGE_VIDEO_DISABLED` / `SIDECAR_DISABLED`) — flip them back to `false` to restore. The notes above are the spec for the rewrite, not a description of what works today.
+Configuration (the settings groups) and execution (stage / header / `＋` menu / tool injection) are guarded separately: **a locked group only means you cannot configure it — whether an entry still works is a second check.** The switches live in `src/core/featureFlags.ts` (`IMAGE_VIDEO_DISABLED` / `SIDECAR_DISABLED`) — flip them back to `false` and both the lock and the entries come back. The notes above are the spec for the rewrite, not a description of what works today.
 
 ## Quick start
 
@@ -78,7 +78,7 @@ In Chat, images still come from the model calling the image tool itself (it writ
 
 ## Optional: local sidecar service (email / proactive scheduling / delegated purchase)
 
-> 🚧 **Currently frozen (under rework)**: every field in this section is visible but greyed out in settings, and the three chat entries (draft email / proactive scheduling / delegated purchase) are disabled. Read this section to see what it will look like; enable it again once the rewrite lands.
+> 🚧 **Currently frozen (under rework)**: the "Tools & services" group in the settings sidebar is locked ("testing" chip, cannot be opened), and the three chat entries (draft email / proactive scheduling / delegated purchase) are disabled. Keep this section as the spec for the rewrite and re-enable it once the work lands.
 
 > 🧪 **Status: experimental (testing).** These three capabilities are still being validated; interfaces, config keys and behavior may change without notice, and backward compatibility is not guaranteed. **Feel free to skip this whole section**: `sidecar/` is a self-contained directory — if you don't start it and don't flip the switches, it never enters the main flow. The same goes for the four chat tools marked "testing" (image / schedule / email / purchase): they are all off by default and only affect that conversation.
 
@@ -129,8 +129,8 @@ Everything lives in the **current browser** (main store: IndexedDB, sized by the
 | Capability | Opened locally (`启动.bat` / `serve.py` / single file / Docker) | Static hosting (GitHub Pages / Cloudflare Pages) |
 |---|---|---|
 | Story / chat / shelf / saves / backup | ✅ | ✅ |
-| Image / video 🧪 (under rework) | Entries and fields visible but greyed out; no output | Same on both (the freeze is independent of hosting) |
-| Sidecar trio: email / proactive scheduling / delegated purchase 🧪 (under rework) | Entries and fields visible but greyed out; tools not injected | Same on both (the freeze is independent of hosting) |
+| Image / video 🧪 (under rework) | Settings group locked; stage / header entries disabled; no output | Same on both (the freeze is independent of hosting) |
+| Sidecar trio: email / proactive scheduling / delegated purchase 🧪 (under rework) | Settings group locked; `＋` menu entries disabled; tools not injected | Same on both (the freeze is independent of hosting) |
 | CORS relay `tools/video-proxy.mjs` 🧪 (under rework) | Frozen along with image / video generation | Same on both |
 
 > **On static hosting, "visible but unusable" is deliberate**: those entries are not hidden — you can see what the feature looks like, which switches it has, and what the message says; only the part that needs a local process, a local port, or a local relay cannot exist inside a browser sandbox. To actually use them, run the repo locally (`启动.bat` or `python tools/serve.py`) or self-host (`docker compose up -d`).

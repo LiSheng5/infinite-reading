@@ -15,6 +15,7 @@
   import Inline from './Inline.svelte';
   import Node from './Node.svelte';
   import { GROUPS, BASE_URL_OPTIONS } from './settingsForm.js';
+  import { LOCKED_TIP } from '../../core/featureFlags.ts';
 </script>
 
 {#snippet foot()}
@@ -31,7 +32,12 @@
   <div class="set-shell" id="set-shell">
     <nav class="set-nav" id="set-nav" aria-label="设置分组">
       {#each GROUPS as g}
-        <button type="button" class="set-nav-item" data-group={g.id}><span>{g.title}</span><Icon name="chev" /></button>
+        <!-- 停用期整组锁（featureFlags.ts）：用 aria-disabled 而不是 disabled——
+             原生 disabled 的按钮在 Chrome 里不派发鼠标事件，title 气泡就不弹了。
+             点击由 prefsui.js 的 openSettingsGroup() 拦下并给 toast，两处共用同一个判定。 -->
+        <button type="button" class="set-nav-item" data-group={g.id}
+          aria-disabled={g.locked || null}
+          title={g.locked ? LOCKED_TIP : null}><span>{g.title}{#if g.locked}<span class="nav-tag">测试中</span>{/if}</span><Icon name="chev" /></button>
       {/each}
     </nav>
     <div class="set-panels" id="set-panels" data-impl="svelte">
@@ -46,12 +52,8 @@
               </div>
             {:else if b.fold}
               <!-- 块级折叠（低频可选功能）：整块收成一行，标题旁「可选」小标签 + 状态标签。
-                   自动展开 / 状态规则走 syncAdvPanels 的 data-auto / data-status（fold.auto / fold.on）。
-                   停用位（featureFlags.ts）：summary 照旧可点开（看得见），里面套一层 disabled fieldset
-                   （改不了）；data-frozen 让状态标签显式写「重构中」，不再谎报已启用 / 未启用。 -->
+                   自动展开 / 状态规则走 syncAdvPanels 的 data-auto / data-status（fold.auto / fold.on） -->
               <details class="adv opt-fold" id={b.id || null}
-                open={b.open || null}
-                data-frozen={b.disabled ? '重构中' : null}
                 data-auto={b.fold.auto || null} data-status={b.fold.on || null}
                 data-tag-on={b.fold.tagOn || null} data-tag-off={b.fold.tagOff || null}>
                 <summary>
@@ -60,19 +62,12 @@
                   {#if b.fold.tagOn}<span class="adv-tag"></span>{/if}
                 </summary>
                 <div class="adv-body">
-                  {#if b.disabled}
-                    <fieldset class="fold-frozen" disabled>
-                      {#if b.sub}<p class="set-sub"><Inline html={b.sub} /></p>{/if}
-                      {#each b.nodes as n}<Node node={n} />{/each}
-                    </fieldset>
-                  {:else}
-                    {#if b.sub}<p class="set-sub"><Inline html={b.sub} /></p>{/if}
-                    {#each b.nodes as n}<Node node={n} />{/each}
-                  {/if}
+                  {#if b.sub}<p class="set-sub"><Inline html={b.sub} /></p>{/if}
+                  {#each b.nodes as n}<Node node={n} />{/each}
                 </div>
               </details>
             {:else}
-              <fieldset id={b.id || null} disabled={b.disabled || null}>
+              <fieldset id={b.id || null}>
                 <legend>{b.legend}</legend>
                 {#if b.sub}<p class="set-sub"><Inline html={b.sub} /></p>{/if}
                 {#each b.nodes as n}<Node node={n} />{/each}
