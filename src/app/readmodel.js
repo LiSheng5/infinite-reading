@@ -372,13 +372,41 @@ import { A } from './core.js';
        * 抬头却写着「已用 0.1%」——两个 100% 同时出现在一块面板里，谁也读不通；
        * 改按「占窗口」给，1M 窗口下每层只剩 0.0x%，同样读不出东西。图例只回答
        * 「各层各占多少 token」，百分比只留抬头那一个（占窗口）。
-       * share 只用来画每行那截细条（相对已用的比例，恒定加满），不当数字显示。 */
-      layers: (u.layers || []).map(l => ({
-        key: l.key,
-        label: l.label,
-        tokens: fmtNum(l.tokens),
-        share: u.tokens > 0 ? Math.min(100, l.tokens / u.tokens * 100) : 0,
-      })),
+       * share 只用来画每行那截细条（相对已用的比例，恒定加满），不当数字显示。
+       *
+       * 分组（3 行封顶，不再按 core 的 6 层平铺）：
+       *   系统与工具 = system + tools（tools 缩进成「其中工具说明」子项）
+       *   常驻设定   = persistent
+       *   对话消息   = history + user + summary（summary 缩进成「其中前情摘要」子项，压缩过才有；
+       *                它排在历史消息之前，但语义上就是「被摘要顶掉的旧对话」，算在这一组里）
+       * 子项用「其中」开头表示是被包含的子集，所以顶层各行之和仍等于上面的大字总量。
+       * 没有占用的组不出现（core 已把 0 层滤掉）；子项只在对应层存在时出现。 */
+      layers: (() => {
+        const byKey = {};
+        for (const l of (u.layers || [])) byKey[l.key] = l;
+        const tk = (k) => (byKey[k] ? byKey[k].tokens : 0);
+        const share = (n) => (u.tokens > 0 ? Math.min(100, n / u.tokens * 100) : 0);
+        const row = (key, label, n, sub) => ({
+          key: key,
+          label: label,
+          tokens: fmtNum(n),
+          share: share(n),
+          sub: sub ? { key: sub.key, label: sub.label, tokens: fmtNum(sub.tokens), share: share(sub.tokens) } : null,
+        });
+        const out = [];
+        const core = tk('system') + tk('tools');
+        if (core > 0) {
+          out.push(row('system', '系统与工具', core,
+            tk('tools') > 0 ? { key: 'tools', label: '其中工具说明', tokens: tk('tools') } : null));
+        }
+        if (tk('persistent') > 0) out.push(row('persistent', '常驻设定', tk('persistent')));
+        const dialogue = tk('history') + tk('user') + tk('summary');
+        if (dialogue > 0) {
+          out.push(row('history', '对话消息', dialogue,
+            tk('summary') > 0 ? { key: 'summary', label: '其中前情摘要', tokens: tk('summary') } : null));
+        }
+        return out;
+      })(),
     };
     lastUsageView = view;
     return view;

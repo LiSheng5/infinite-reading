@@ -38,6 +38,8 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | `src/core/schema.ts` | 档案形状的类型真源 + 运行时校验（`eval/schema-test.js` 固定） | `Schema.checkStory`、`Schema.checkStoryPack`、`Schema.checkBackupPack`、`Schema.checkTree` |
 | `src/core/prefs.ts` | 本对话偏好（设置分层，**纯逻辑**）：`story.prefs` 清洗、「本对话覆盖 → 全局默认」解析、主模型配置解析、导出剥凭证 | `sanitizePrefs`、`effective` / `effectiveInfo`、`resolveChatCfg`、`visibleFor`、`exportPrefs`、`stripSecrets` |
 | `src/core/modelCapabilities.ts` | 上下文窗口参考表（默认**全空**，不预置厂商数据；厂商形参不进表） | `find`、`contextWindowOf`、`summarize`、`formatWindow` |
+| `src/core/deploy.ts` | 部署形态判断（只读 `location`，**只用于文案**）：本机 / `file://` 为本地，其余域名视为纯静态托管 | `isRemote` |
+| `src/core/featureFlags.ts` | 功能停用位（与部署形态无关）：两处重构期停用的唯一开关 + 共用文案（生图 / 生视频、本地服务三件套） | `IMAGE_VIDEO_DISABLED/NOTE/SHORT`、`SIDECAR_DISABLED/NOTE/SHORT` |
 | `src/core/roleCard.ts` | SillyTavern V2/V3 PNG 角色卡解析 | `parsePNG`、`normalize`、`worldCharacter`、`sourceLabel` |
 | `src/core/zip.ts` | 极简 ZIP 读写（**零依赖、手写**）：带原图备份打包 / 解包 | `build`、`read`、`crc32` |
 | `src/core/sidecar.ts`（测试中） | 可选本地服务的客户端：`/health` 探测与离线降级、token、`api()`、SSE 退避重连（重连与复探共用一条退避链，计时器只有 `probeTimer` 一个、`stop()` 必清，见 `eval/sidecar-client-test.js`） | `probe`、`api`、`on`、`status`、`configure` |
@@ -354,8 +356,8 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 
 1. **模式系统提示词** `systemForMode`：两套人格与输出契约——剧情（中文键 `旁白 / 选项 / 场景切换`）与聊天。聊天按 `{hasCard, tools}` 三段拼装：核心助手段（通用助手定位）+ 工具段（只写本轮实际下发的类目，没下发就不提）+ 角色段（仅 `story.characterCard` 存在时拼上「角色卡里的人」+ 2~6 句体量锚定，没有卡就是普通助手，不存在降级提示词）。原「扮演」`mode: 'rp'` 已并入 `'chat'`：读档 / 导入 / 索引在读取时归一，角色卡与历史不动。
 2. **风格基调 + 故事设定常驻**：`[风格基调]`（≤120 字）与 `[故事设定（常驻）]`（≤400 字摘要）——地基信息不随摘要合并流失。
-3. **世界状态卡** + **当前情势一行** `buildSummaryLine`。
-4. **前情摘要栈** `summaries[]`（`trimSummaries` 限长）。
+3. **世界状态卡**：整卡默认**不常驻**（`includeWorld` 才拼），靠 `recall_world_state` 按需召回；`[当前情势] 地点｜时间｜在场｜伏笔` 那一行已移除——剧情模式每轮 JSON 自报里本就带这些字段（历史消息里还在），再单列一行等于把同一份状态说第二遍，世界卡为空时还只剩三条「（未知）」。
+4. **前情摘要栈** `summaries[]`（`trimSummaries` 限长）：**没有摘要就整块不注入**，不留空 system 块、不留「（无）」占位。
 5. **启发式注入** `matchEntityTerms` + `heuristicBlock`：玩家话里出现世界卡实体词时，按条数上限带回对应条目；无实体词则零成本不注入。
 6. **按需召回**：召回类工具只有 `recall_world_state` / `recall_style_card` 两个（此外还有 `update_memory` 与聊天的 `request_image`），客户端以「单次重发」实现（`RECALL_TOOL_SCOPE` 同时决定注入哪一块）。画师工作台对话另有一个 `recall_recent_plot`（取最近 10 条原文）：工具**定义**是 `RECALL_RECENT_PLOT_TOOL`，由 `src/app/painter.js` 挂到 `cfg.tools`；`assemblePainter` 只在 `opts.mode === 'chat'` 分支读 `opts.tools`，据此决定要不要拼「[可用工具]」那一行提示。
 7. **最近消息窗口**：已知容量时按 token 动态装（最多吃窗口一半，条数 ∈ [4, 40]），未知退回 8 条；更早的内容在超过 70% 预算时由 `compressStory` 压进摘要栈（组装前先查预算、超了先压再组）。
@@ -366,7 +368,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 
 **用量指示器**（对话输入区常驻）：入口是一枚 34px 的**圆环**（弧长 = 占窗口比例，中心是百分比；10% 以下补一位小数，**不到 0.1% 一律写「≈0%」**——一位小数会把 0.05% 进位成 0.1%，1M 窗口下刚开局正好是这个量级，写 0.1% 等于骗人），点按 / 键盘聚焦展开**明细面板**（非模态，Esc 或点外面关）。只读，与压缩判定同源——`src/core/ctxusage.ts` 用 `estimateTokensOf(assembleAI1(story, '', opts))` 估算「下一轮请求」的 token、用 `compressThreshold(window)` 取自动压缩线（不另写一套估算、不硬编码比例），组装选项走 `src/app/round.js` 的 `buildAssembleOpts` dry 口径（不写回合字段、不消费 🧠 一次性开关、不触发会改 story 的压缩）。估算失败界面显示「—」，原因走 `reportBackgroundFailure` 留 console。
 
-面板里**只有一个百分比**：抬头大字与圆环都是「占窗口」，回答「还剩多少到压缩线」；分段条也按窗口画，底槽剩下的就是余量。图例每一行只报**绝对 token**（各层各占多少），不再给每行百分比——两种口径都试过：按「占已用」算各行必然加起来 100%，和抬头那个「已用 0.1%」摆在一起谁也读不通；按「占窗口」算，1M 这类大窗口下每层只剩 0.0x%，同样读不出东西。分层明细（系统提示 / 常驻设定 / 前情摘要 / 工具说明 / 历史对话 / 本轮输入）里**没有占用的层不出现**——没装工具就没有「工具说明」这一行，不留空行：`assembleAI1` 的可选 `opts.trace` 只记录每层占 `messages` 的下标区间，不传时返回值、顺序与性能不变；各层 token 由 `estimateTokensOf` 的**前缀差分**摊分（`C(to) − C(from)`），相邻层首尾相接，因此各层之和恒等于整体估算，估算仍只有一套。分层色只在 `css/tokens.css` 的 `--ctx-*` 定义（复用既有色值，不引入新色相）。
+面板里**只有一个百分比**：抬头大字与圆环都是「占窗口」，回答「还剩多少到压缩线」；分段条也按窗口画，底槽剩下的就是余量。图例每一行只报**绝对 token**（各层各占多少），不再给每行百分比——两种口径都试过：按「占已用」算各行必然加起来 100%，和抬头那个「已用 0.1%」摆在一起谁也读不通；按「占窗口」算，1M 这类大窗口下每层只剩 0.0x%，同样读不出东西。core 仍按 6 层摊分（系统 / 常驻 / 摘要 / 工具 / 历史 / 本轮输入），**分组只发生在展示层**（`readmodel.js`）：图例 3 行封顶——系统与工具（system+tools）、常驻设定、对话消息（history+user）；工具说明与前情摘要缩进成「其中…」子项，只在对应层存在时出现（没装工具就没有工具子行，没压过就没有摘要子行）。子项是被包含的子集，所以顶层各行之和仍等于抬头总量，分段条也照旧按 6 层各自上色。`assembleAI1` 的可选 `opts.trace` 只记录每层占 `messages` 的下标区间，不传时返回值、顺序与性能不变；各层 token 由 `estimateTokensOf` 的**前缀差分**摊分（`C(to) − C(from)`），相邻层首尾相接，因此各层之和恒等于整体估算，估算仍只有一套。分层色只在 `css/tokens.css` 的 `--ctx-*` 定义（复用既有色值，不引入新色相）。
 
 **手动压缩与树**（回合之外，head 已 `sealed`）：压缩成功后必须 `Tree.resyncHead(story)` 再 `saveAll()`——它在 `resyncState` 之外，还按当前 `messages` 重算 head 的 `msgFloor / msgSnap`；否则切分支 / 重进故事会按旧窗口展开，把已压进摘要的消息重新塞回请求。`resyncHead` 只改 head，head 不是叶子时禁止手动压缩（后代各自持有自己的 State 与窗口）。留痕条目走 `Tree.pushLate`，不走 `story.log.push`。
 
@@ -412,6 +414,22 @@ PWA 是「装个帽子」，不是「换条路」：`src/pwa.js` 在 https / `lo
 - **主库是 IndexedDB**（`src/core/storage.ts` + `src/core/store.ts`），容量由浏览器按磁盘空间分配，不再受 localStorage 约 5MB 限制；但这仍是**本机这个浏览器**的额度，且**不是无限大**——浏览器、设备剩余空间与存储策略都会影响它。旧版数据留在 localStorage 里作为回退快照，不再写入。
 - `file://` / `http://localhost` / 未来桌面壳的 origin 各不相同，数据天然隔离，只能靠导入导出搬运（**IndexedDB 也按 origin 隔离**）。
 - 浏览器直连第三方 API 会被 CORS 拦，无法在纯前端层面解决。
+- **两处重构期停用**（开关都在 `src/core/featureFlags.ts`，与部署形态无关；改回 `false` 即恢复）。
+
+  **A. 生图 / 生视频：整条链停用**（`IMAGE_VIDEO_DISABLED`）。三处同时生效，改一处不够：
+  ① 设置里 `g-image` 组的两个块带 `disabled: true`，`SettingsScreen.svelte` 把整块 `<fieldset disabled>`（字段看得见、点不动），块顶挂一句说明；
+  ② 舞台三个按钮（`#btn-stage-painter` / `#btn-stage-gen` / `#btn-stage-video`，Svelte 里 `disabled={IMAGE_VIDEO_DISABLED}`）与顶栏 `index.html` 的 `#btn-manual-gen` / `#btn-manual-video`（静态壳，在 `main.js` 里按 id 关）；
+  ③ `round.js` 的 `imageModelReady()` 直接返回 false，`request_image` 不注入，chip 上写「重构中，暂不可用」。
+  重构完成后这两块仍应保留「🧪 测试中」标题（厂商的接口形状 / 参数名 / 计费变动频繁，不承诺向后兼容）。
+
+  **B. 本地服务三件套（邮件 / 定时主动 / 代下单）：停用**（`SIDECAR_DISABLED`）。四处同时生效：
+  ① 设置里 `fs-sidecar` + `fs-email` / `fs-schedule` / `fs-payment` 带 `disabled: true`；四块都是**折叠块**，`SettingsScreen.svelte` 的 fold 分支在 `<details>` 里再套一层 `<fieldset class="fold-frozen" disabled>`——summary 照旧可点开（看得见），字段改不了。`fs-sidecar` 另带 `open: true`，停用期默认展开。
+  ② 折叠块状态标签由 `prefsui.js` 的 `syncAdvPanels()` 读 `data-frozen` 写成「重构中」——停用期不再按 `fold.on` 算「已启用 / 未启用」，那是误导。
+  ③ `features.js` 的 `sidecarFeatureWhy()` 首行返回 `SIDECAR_SHORT`：工具注入（`round.js` 的 `toolInjection`）与聊天 chip 的原因都从这一处派生。
+  ④ `sidecar.js` 的 `renderSidecarStatus()` / `renderFeatureBar()` / `sidecarOffHint()`：状态行写「状态：重构中，暂不可用」，`＋` 菜单三个入口 `disabled` 且 `title` 说明原因，不叫用户去启动一个没有意义的进程。
+- **纯静态托管没有本地进程**：GitHub Pages / Cloudflare Pages 上，本地服务三件套、ComfyUI 本地生图、`tools/video-proxy.mjs` CORS 中转（均标注 🧪 测试中）分别依赖本机 Node 进程、本机 `:8188`、本地转发端口，因此不可用。**入口与字段照常渲染，点了明示原因**，这是刻意的：让人看得见能力形态，而不是藏起来。
+  文案分支在 `src/core/deploy.ts` 的 `isRemote()`（`hostname` 为 `localhost` / `127.0.0.1` / `[::1]` 或 `file://` 算本机）：`sidecarOffHint()` 远端返回「此环境不可用 + 怎么办」；`providers.ts` 的 `relayAdvice / relayParen / relayFail` 三条 CORS 中转文案同样分支。本机 / `file://` 里文案**逐字保持原样**。
+  **注意**：两处重构停用期（上一条 A / B）优先于这套分支——生图 / 生视频整块 disabled，原先那两个远端提示节点（`hint-image-env` / `hint-video-env`）与 Base URL 预设的「需本地运行」后缀已随块一起撤掉，别再按旧写法找它们。
 - API Key 明文存 IndexedDB（详见 [`CONTRIBUTING.md`](CONTRIBUTING.md) 的「安全说明」）。
 
 ## 11. 可选本地服务（sidecar）
@@ -427,6 +445,8 @@ PWA 是「装个帽子」，不是「换条路」：`src/pwa.js` 在 https / `lo
 | 邮件 | 浏览器无法开 SMTP；收件人白名单与每日上限需要**后端硬校验** |
 | 定时主动 | 浏览器定时器只在页面打开时跑；要「重启不丢 + 常驻触发」必须有进程 |
 | 购物支付 | 策略必须在**模型改不到的代码层**强制执行 |
+
+> 📄 **纯静态部署（GitHub Pages / Cloudflare Pages）上本节不可用**：没有本地进程可连。入口仍在，会提示「需要启动本地服务」——可以看清功能形态，想真用就本地跑起来（见 §10 已知边界同一条）。
 
 **启动与连接**：
 

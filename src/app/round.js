@@ -6,6 +6,7 @@ import { Prefs } from '../core/prefs.ts';
 import { ChatProviders } from '../core/providers.ts';
 import { Tree } from '../core/tree.ts';
 import { Features } from '../core/features.ts';
+import { IMAGE_VIDEO_DISABLED, IMAGE_VIDEO_SHORT } from '../core/featureFlags.ts';
 import { WriteBack } from '../core/writeBack.ts';
 import { A, renderChat, saveAll, toast } from './core.js';
 
@@ -65,6 +66,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   // ComfyUI 要 workflow，模型名在 workflow 里选）。缺配置时 request_image 不注入、
   // 画图 chip 显示「未启用 ›」——与工具注入同一套判定，不出「界面说能画、画时才失败」的岔子。
   function imageModelReady() {
+    if (IMAGE_VIDEO_DISABLED) return false;   // 重构期整条生图链停用：工具不注入，chip 显示原因
     const im = S.settings.image || {};
     const provider = String(im.provider || 'openai-images');
     if (!String(im.baseUrl || '').trim()) return false;
@@ -88,7 +90,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const why = {};
     Prefs.TOOL_KEYS.forEach(k => {
       if (prefsTools[k] === false) { why[k] = '本对话里已关掉它'; return; }
-      if (k === 'image' && !imageModelReady()) { why[k] = '还没配置生图模型'; return; }
+      if (k === 'image' && !imageModelReady()) { why[k] = IMAGE_VIDEO_DISABLED ? IMAGE_VIDEO_SHORT : '还没配置生图模型'; return; }
       if (k === 'schedule' || k === 'email' || k === 'payment') {
         const w = A.sidecarFeatureWhy(k);
         if (w) why[k] = w;

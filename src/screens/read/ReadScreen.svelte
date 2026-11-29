@@ -21,6 +21,7 @@
   import ModelSheet from './ModelSheet.svelte';
   import { read } from './read.svelte.js';
   import { A as appApi } from '../../app/core.js';
+  import { IMAGE_VIDEO_DISABLED, IMAGE_VIDEO_SHORT } from '../../core/featureFlags.ts';
   import { onActivate } from '../../ui/a11y.js';
   import { onMount } from 'svelte';
 
@@ -191,8 +192,9 @@
                   </div>
                 {/if}
                 {#if u.layers.length}
-                  <!-- 图例：名称 + 各层 token（不给百分比，见 readmodel 里的口径说明）；
-                       细条只表示相对大小，不当数字读。没有占用的层已被数据层滤掉，不留空行 -->
+                  <!-- 图例：3 行封顶（系统与工具 / 常驻设定 / 对话消息），子项缩进在父行下面。
+                       数字是 token 不是百分比（见 readmodel 的口径说明）；细条只表示相对大小。
+                       没有占用的组已由数据层滤掉；子项（工具说明 / 前情摘要）只在对应层存在时出现 -->
                   <p class="ctx-legend-title">各层占用（token）</p>
                   <ul class="ctx-legend">
                     {#each u.layers as l (l.key)}
@@ -202,6 +204,14 @@
                         <span class="ctx-legend-track" aria-hidden="true"><span class="ctx-legend-fill" data-layer={l.key} style:width={l.share + '%'}></span></span>
                         <span class="ctx-legend-val">{l.tokens}</span>
                       </li>
+                      {#if l.sub}
+                        <li class="ctx-legend-row is-sub">
+                          <span class="ctx-dot" data-layer={l.sub.key} aria-hidden="true"></span>
+                          <span class="ctx-legend-name">{l.sub.label}</span>
+                          <span class="ctx-legend-track" aria-hidden="true"><span class="ctx-legend-fill" data-layer={l.sub.key} style:width={l.sub.share + '%'}></span></span>
+                          <span class="ctx-legend-val">{l.sub.tokens}</span>
+                        </li>
+                      {/if}
                     {/each}
                   </ul>
                 {/if}
@@ -315,10 +325,13 @@
     <span id="video-status" class="pill stage-pill stage-pill-video hidden"></span>
     <button id="btn-video-cancel" class="ui-btn mini video-cancel hidden" type="button" title="只停止本地等待；云端任务可能已计费">取消等待</button>
     <div class="stage-actions">
-      <button id="btn-stage-painter" class="stage-btn" title="画师工作台（看 / 改这张图的提示词）" aria-label={appApi.UI_COPY.painterWorkbench}><Icon name="pencil" /></button>
-      <button id="btn-stage-gen" class="stage-btn" title="为当前场景补一张" aria-label="为当前场景作画"><Icon name="palette" /></button>
+      <button id="btn-stage-painter" class="stage-btn" disabled={IMAGE_VIDEO_DISABLED}
+        title={IMAGE_VIDEO_DISABLED ? IMAGE_VIDEO_SHORT : '画师工作台（看 / 改这张图的提示词）'} aria-label={appApi.UI_COPY.painterWorkbench}><Icon name="pencil" /></button>
+      <button id="btn-stage-gen" class="stage-btn" disabled={IMAGE_VIDEO_DISABLED}
+        title={IMAGE_VIDEO_DISABLED ? IMAGE_VIDEO_SHORT : '为当前场景补一张'} aria-label="为当前场景作画"><Icon name="palette" /></button>
       <div class="menu-wrap">
-        <button id="btn-stage-video" class="stage-btn" title={appApi.UI_COPY.videoTitle} aria-label="生成视频" aria-haspopup="menu" aria-expanded="false"><Icon name="film" /></button>
+        <button id="btn-stage-video" class="stage-btn" disabled={IMAGE_VIDEO_DISABLED}
+          title={IMAGE_VIDEO_DISABLED ? IMAGE_VIDEO_SHORT : appApi.UI_COPY.videoTitle} aria-label="生成视频" aria-haspopup="menu" aria-expanded="false"><Icon name="film" /></button>
         <div id="video-menu" class="menu hidden" role="menu">
           <button id="btn-video-i2v" class="menu-item" type="button" role="menuitem">以当前图生成视频</button>
           <button id="btn-video-t2v" class="menu-item" type="button" role="menuitem">按剧情文生视频</button>

@@ -154,8 +154,18 @@ import { A, renderChat, saveAll, toast } from './core.js';
 
   function syncAdvPanels() {
     document.querySelectorAll('#modal-settings details.adv[data-auto]').forEach((d) => {
-      const on = ruleOn(d, d.dataset.auto);
       const tag = d.querySelector('.adv-tag');
+      // 停用位（featureFlags.ts）：状态标签改说「重构中」，不再按「已配置 / 已启用」算——
+      // 那两句话在停用期是误导（配置还在，但改了也不生效）。展开与否交给块配置的 open。
+      if (d.dataset.frozen) {
+        if (tag) {
+          tag.textContent = d.dataset.frozen;
+          tag.classList.remove('on');
+          tag.classList.add('frozen');
+        }
+        return;
+      }
+      const on = ruleOn(d, d.dataset.auto);
       if (tag) {
         // 状态标签：块级折叠用 data-status（与展开规则分开），其余沿用展开规则本身
         const st = d.dataset.status ? ruleOn(d, d.dataset.status) : on;

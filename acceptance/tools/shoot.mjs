@@ -25,6 +25,15 @@ import { ROOT, launch } from './harness.mjs';
 
 // 版本号只认根目录 VERSION：默认产出目录 acceptance/<版本>/shots 由它拼出来
 const VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
+// 生图 / 生视频停用位（src/core/featureFlags.ts）：停用期画师工作台 / 画风锚定的入口是 disabled，
+// 这两步必然等到超时，直接跳过并记进 manifest.skipped，别让整轮 seeded 断在这里。
+const IMAGE_VIDEO_DISABLED = /const\s+IMAGE_VIDEO_DISABLED\s*=\s*true/.test(
+  fs.readFileSync(path.join(ROOT, 'src', 'core', 'featureFlags.ts'), 'utf8'));
+// 本地服务三件套停用位（同一文件）：停用期「＋」菜单三个入口是 disabled，
+// 写邮件 / 代下单两个弹窗打不开、定时主动那一跳也点不动，改从设置页拍同一批字段。
+const SIDECAR_DISABLED = /const\s+SIDECAR_DISABLED\s*=\s*true/.test(
+  fs.readFileSync(path.join(ROOT, 'src', 'core', 'featureFlags.ts'), 'utf8'));
+
 // 产出目录默认是迁移基线；--out=<相对 ROOT 的目录> 可改写
 let OUT = path.join(ROOT, 'acceptance', VERSION, 'shots');
 let ONLY = null;   // --only=<PLAN.key>：只拍这个 key 的图（其余步骤照走，只是不落图）
@@ -660,23 +669,28 @@ async function runSeeded(page, snap, vp, manifest) {
   await page.waitForFunction(() => { const el = document.getElementById('branch-page'); return el && el.classList.contains('hidden'); }, null, { timeout: 8000 });
   await sleep(400);
 
-  // —— 画师工作台 → 画风锚定 ——
-  await page.evaluate(() => { const b = document.getElementById('btn-stage-painter'); if (b) b.click(); });
-  await page.waitForSelector('#modal-painter:not(.hidden)', { timeout: 8000 });
-  await sleep(500);
-  await snap('painter');
-  await page.click('#btn-pw-anchor');     // 关工作台、开锚定，自动试画 4 张候选
-  await page.waitForSelector('#modal-anchor:not(.hidden)', { timeout: 8000 });
-  await page.waitForFunction(
-    () => !!(window.__IR_TEST__ && __IR_TEST__.App && __IR_TEST__.App.state.anchor)
-      && !__IR_TEST__.App.state.anchor.busy
-      && __IR_TEST__.App.state.anchor.candidates.filter(c => c && c.src).length > 0,
-    null, { timeout: 90000 }
-  ).catch(() => {});
-  await sleep(500);
-  await snap('anchor');
-  await page.click('#btn-close-anchor');
-  await sleep(300);
+  if (IMAGE_VIDEO_DISABLED) {
+    manifest.skipped.push({ item: 'modal-painter / modal-anchor', state: 'seeded', width: vp.width,
+      reason: '生图 / 生视频重构中：舞台入口 disabled（src/core/featureFlags.ts），画师工作台与画风锚定打不开' });
+  } else {
+    // —— 画师工作台 → 画风锚定 ——
+    await page.evaluate(() => { const b = document.getElementById('btn-stage-painter'); if (b) b.click(); });
+    await page.waitForSelector('#modal-painter:not(.hidden)', { timeout: 8000 });
+    await sleep(500);
+    await snap('painter');
+    await page.click('#btn-pw-anchor');     // 关工作台、开锚定，自动试画 4 张候选
+    await page.waitForSelector('#modal-anchor:not(.hidden)', { timeout: 8000 });
+    await page.waitForFunction(
+      () => !!(window.__IR_TEST__ && __IR_TEST__.App && __IR_TEST__.App.state.anchor)
+        && !__IR_TEST__.App.state.anchor.busy
+        && __IR_TEST__.App.state.anchor.candidates.filter(c => c && c.src).length > 0,
+      null, { timeout: 90000 }
+    ).catch(() => {});
+    await sleep(500);
+    await snap('anchor');
+    await page.click('#btn-close-anchor');
+    await sleep(300);
+  }
 
  // —— 角色卡（本对话设置 · 故事数据 → 编辑角色卡；入口在面板里，不再走全局设置） ——
   // 种子里是剧情故事（剧情不显示角色卡区块）：先切到聊天、临时塞一张卡，截完切回剧情。
@@ -801,32 +815,54 @@ async function runSeeded(page, snap, vp, manifest) {
     await sleep(150);
   };
 
-  await openFeatureMenu();
-  await page.click('#btn-feat-email');
-  await page.waitForSelector('#modal-email:not(.hidden)', { timeout: 8000 }).catch(() => {
-    manifest.skipped.push({ item: 'modal-email', state: 'seeded', width: vp.width, reason: '点了「写邮件」弹窗没开（多半是模式切换没生效 / 侧车 mock 未就绪），看 console' });
-  });
-  await snap('modal-email');
-  await page.click('#btn-close-email');
-  await sleep(300);
+  if (SIDECAR_DISABLED) {
+    // 停用期：「＋」菜单里的写邮件 / 代下单 / 定时主动都是 disabled，两个弹窗和那一跳都到不了。
+    // 这三块字段现在住在设置「工具与服务」里，改成从设置页拍——入口 disabled 本身就是待拍的现状。
+    manifest.skipped.push({ item: 'modal-email / modal-payment', state: 'seeded', width: vp.width,
+      reason: '本地服务三件套停用：＋菜单入口 disabled（src/core/featureFlags.ts 的 SIDECAR_DISABLED）' });
+    await page.click('#btn-hud-shelf');
+    await page.waitForSelector('#side-panel.open', { timeout: 8000 }).catch(() => {});
+    await page.click('#btn-sidebar-shelf');
+    await page.waitForSelector('#screen-shelf:not(.hidden)');
+    await page.click('#btn-shelf-settings');
+    await page.waitForSelector('#modal-settings:not(.hidden)');
+    await page.click('.set-nav-item[data-group="g-tools"]');
+    await sleep(400);
+    await page.evaluate(() => { const d = document.getElementById('fs-schedule'); if (d) d.open = true; });
+    await sleep(300);
+    await page.locator('#fs-schedule').scrollIntoViewIfNeeded().catch(() => {});
+    await sleep(400);
+    await snap('settings-schedule');
+    await page.click('#btn-close-settings');
+    await sleep(300);
+  } else {
+    await openFeatureMenu();
+    await page.click('#btn-feat-email');
+    await page.waitForSelector('#modal-email:not(.hidden)', { timeout: 8000 }).catch(() => {
+      manifest.skipped.push({ item: 'modal-email', state: 'seeded', width: vp.width, reason: '点了「写邮件」弹窗没开（多半是模式切换没生效 / 侧车 mock 未就绪），看 console' });
+    });
+    await snap('modal-email');
+    await page.click('#btn-close-email');
+    await sleep(300);
 
-  await openFeatureMenu();
-  await page.click('#btn-feat-payment');
-  await page.waitForSelector('#modal-payment:not(.hidden)', { timeout: 8000 }).catch(() => {
-    manifest.skipped.push({ item: 'modal-payment', state: 'seeded', width: vp.width, reason: '点了「代下单」弹窗没开，看 console' });
-  });
-  await snap('modal-payment');
-  await page.click('#btn-close-payment');
-  await sleep(300);
+    await openFeatureMenu();
+    await page.click('#btn-feat-payment');
+    await page.waitForSelector('#modal-payment:not(.hidden)', { timeout: 8000 }).catch(() => {
+      manifest.skipped.push({ item: 'modal-payment', state: 'seeded', width: vp.width, reason: '点了「代下单」弹窗没开，看 console' });
+    });
+    await snap('modal-payment');
+    await page.click('#btn-close-payment');
+    await sleep(300);
 
-  await openFeatureMenu();
-  await page.click('#btn-feat-schedule');
-  await page.waitForSelector('#modal-settings:not(.hidden)', { timeout: 8000 });
-  await page.waitForSelector('#fs-schedule', { timeout: 8000 }).catch(() => {});
-  await sleep(500);
-  await snap('settings-schedule');
-  await page.click('#btn-close-settings');
-  await sleep(300);
+    await openFeatureMenu();
+    await page.click('#btn-feat-schedule');
+    await page.waitForSelector('#modal-settings:not(.hidden)', { timeout: 8000 });
+    await page.waitForSelector('#fs-schedule', { timeout: 8000 }).catch(() => {});
+    await sleep(500);
+    await snap('settings-schedule');
+    await page.click('#btn-close-settings');
+    await sleep(300);
+  }
 
   // —— 图片灯箱（聊天模式：内联图气泡） ——
   // 气泡图是异步补进来的（晚到的图 pushLate 后重绘），点不到就记 skipped，不让整轮中断

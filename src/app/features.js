@@ -3,6 +3,7 @@
  */
 import { Sidecar } from '../core/sidecar.ts';
 import { Proposals } from '../core/proposals.ts';
+import { SIDECAR_DISABLED, SIDECAR_SHORT } from '../core/featureFlags.ts';
 import { A, renderChat, saveAll, toast } from './core.js';
 
   const S = A.state;
@@ -15,6 +16,9 @@ import { A, renderChat, saveAll, toast } from './core.js';
   // scheduleToolsAvailable / proposalToolsAvailable 从这里派生，工具注入判定（round.js 的
   // toolInjection）与聊天空对话引导的「未启用原因」也读这里——门控条件只写这一套，不会漂移。
   function sidecarFeatureWhy(feature) {
+    // 停用位优先：重构期不管侧车在不在线、有没有填 token，一律不下发这三个工具——
+    // 否则会出现「设置里改不了、聊天里却在用」的分裂。
+    if (SIDECAR_DISABLED) return SIDECAR_SHORT;
     const SC = Sidecar;
     if (!SC || typeof SC.isOnline !== 'function' || !SC.isOnline()) return '本地服务未启动';
     const st = SC.status();

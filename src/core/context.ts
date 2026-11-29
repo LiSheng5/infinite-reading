@@ -9,8 +9,10 @@
  *             按 {hasCard, tools} 拼装，无卡无工具就是纯助手）
  *   [system]  [风格基调]（≤120 字）+ [故事设定（常驻）]（≤400 字）——此前 styleTone 只影响画面、
  *             premise 只在开局一回合在场，地基信息随摘要合并流失
- *   [system]  常驻摘要行：「{地点}｜{时间}｜在场：{names}｜伏笔：{最重要的2条}」
- *   [system]  场景摘要栈（压缩产物，越老越模糊）
+ *   [system]  场景摘要栈（压缩产物，越老越模糊；没压过就没有这一块）
+ *             —— 「{地点}｜{时间}｜在场｜伏笔」那行常驻情势已移除：剧情模式的每轮 JSON 自报里
+ *                本就带着 地点/时间/人物/伏笔（历史中还在），聊天模式靠关系块 + update_memory，
+ *                单独再占一行是把同一份状态说第二遍。要整张世界卡走 recall / includeWorld。
  *   [最近保留的 messages]（已知容量时按 token 动态装，∈ [4, 40]；未知退回 8 条）
  *   [user]    召回 / 工具回传 / 启发式 / 强制注入作为前缀，后接 [玩家行动]
  *             （注入层并入 user 前缀而非中段 system 块，规避兼容层吞中段 system）
@@ -981,16 +983,6 @@
     return pick.slice(0, n);
   }
 
-  // 常驻摘要行（固定格式）
-  function buildSummaryLine(world) {
-    world = world || {};
-    const place = world.place || '（地点未知）';
-    const time = world.time || '（时间未知）';
-    const names = (world.characters || []).filter(c => c && c.name && c.presence !== '离场').map(c => c.name);
-    const threads = topThreads(world.threads, 2);
-    return place + '｜' + time + '｜在场：' + (names.length ? names.join('、') : '（无）') + '｜伏笔：' + (threads.length ? threads.join('；') : '（无）');
-  }
-
   // 完整世界卡文本（recall 工具 / 强制注入 / 面板用）
   function worldCardText(world) {
     world = world || {};
@@ -1708,8 +1700,6 @@
     forceInject?: boolean;
     /** 用户画像条目（关开关时传空数组） */
     profile?: Array<{ text?: string; kind?: string; updatedAt?: number } | string>;   // 结构同 schema.ts 的 UserProfileEntry
-    /** 省略 [当前情势] 一行 */
-    omitSummaryLine?: boolean;
     /** 模型上下文窗口（token；未知则退回固定窗口） */
     contextWindow?: number;
     /** 分层追踪：传入空数组则记录各层在 messages 里的下标区间（不传 = 零开销、行为不变） */
@@ -1771,11 +1761,11 @@
     if (pb) parts.push({ role: 'system', content: pb });
   }
 
-  // 摘要层：[当前情势] 一行 + 压缩产物（摘要栈，越老越模糊）
+  /* 摘要层：只有压缩产物（摘要栈，越老越模糊）。
+   * 没有摘要就整块不注入——空数组时不留一个空 system 块，也不留「（无）」占位。
+   * 曾经的「[当前情势] 地点｜时间｜在场｜伏笔」一行已移除：它和每轮 JSON 自报重复，
+   * 且在世界卡为空时只剩三条「（未知）」，白占 token。 */
   function appendSummaryBlocks(parts, ctx: AssembleCtx) {
-    if (!ctx.opts.omitSummaryLine) {
-      parts.push({ role: 'system', content: '[当前情势] ' + buildSummaryLine(ctx.story.world) });
-    }
     const summaries = (ctx.story.summaries || []).filter(Boolean);
     if (summaries.length) parts.push({ role: 'system', content: '[前情摘要]\n' + summaries.join('\n') });
   }
@@ -2042,7 +2032,7 @@
     IMPORT_CALL_RESERVE, IMPORT_FIT_RATIO, IMPORT_MIN_BUDGET,
     assembleImporter, splitImportChunks, planImport, planImportMerge,
     estimateTokens, playerContent,
-    topThreads, buildSummaryLine, worldCardText, mergeWorld, localScribe,
+    topThreads, worldCardText, mergeWorld, localScribe,
     sceneSlot, localSummarize, mergeSummaries, compressThreshold, planCompression, trimSummaries, compressStory,
     applyScribeResult,
     assembleAI1, messagesToText, estimateContextTokens, estimateTokensOf, attachToLastUser,

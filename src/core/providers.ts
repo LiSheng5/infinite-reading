@@ -9,6 +9,7 @@
 
 import { sleep } from './tree.ts';
 import { Prefs } from './prefs.ts';
+import { isRemote } from './deploy.ts';
 
   // 失败响应体截前 300 字给界面看；读不出来（连接已断 / 非文本）就当没有
   async function errorDetail(res) {
@@ -57,6 +58,30 @@ import { Prefs } from './prefs.ts';
     return 'HTTP ' + status + ' 请求失败。' + tail;
   }
 
+  /* ---- 「本地中转」三句话：只在本地运行时成立 ----
+   * `tools/video-proxy.mjs` 是个 Node 进程，远端静态托管（GitHub Pages / Cloudflare Pages）上
+   * 根本起不了。所以同一句提示分两支：本机 / 单文件 / Node 评测里保持原文一字不变，
+   * 远端换成「换一个允许跨域的接口 / 用本地方式打开」——不再让人去跑一个跑不了的命令。 */
+
+  function relayAdvice() {
+    return isRemote()
+      ? '换一家允许浏览器跨域的服务商（当前页面是静态托管，起不了本地中转——本地转发只在本地运行时可用）。'
+      : '换一家允许浏览器直连的服务商；或自己起一个本地反向代理把请求转过去，Base URL 填代理地址（MiniMax 生图 / 生视频可直接跑 node tools/video-proxy.mjs）。';
+  }
+
+  function relayParen() {
+    return isRemote()
+      ? '（MiniMax 不允许浏览器直连；本地转发只在本地运行时可用，静态托管页面上起不了中转——请换一个允许跨域的接口）'
+      : '（MiniMax 不允许浏览器直连：先起本地转发 node tools/video-proxy.mjs，接口地址改填 http://127.0.0.1:4320）';
+  }
+
+  function relayFail(what) {
+    return '该接口不允许浏览器直连（CORS）：' + (what || '请求') + '被浏览器拦下了，这次没有产生费用。'
+      + (isRemote()
+        ? '本地转发只在本地运行时可用——当前是静态托管页面，起不了中转；请换一个允许跨域的接口地址，或用本地方式打开本应用。'
+        : '可起本地转发 node tools/video-proxy.mjs（接口地址改填 http://127.0.0.1:4320）后重试。');
+  }
+
   function friendlyNetwork(e) {
     const msg = (e && e.message) ? e.message : String(e || '');
     if (e && e.name === 'TimeoutError') {
@@ -65,7 +90,7 @@ import { Prefs } from './prefs.ts';
     // AbortError 只说明「被中断」，不写死秒数：探测超时本身走上面的 TimeoutError（带 timeoutMs），
     // 正式聊天的空闲 / 总超时（60 秒 / 600 秒）不经过这里，由回合层自己收尾。
     if (e && (e.name === 'AbortError' || /abort/i.test(msg))) return '连接被中断（超时或被取消）：地址不可达，或被网络 / 代理挡住了。';
-    if (e instanceof TypeError) return '连不上这个地址：可能是 Base URL 写错、断网，或该接口不允许浏览器直连（CORS）。对策：换一家允许浏览器直连的服务商；或自己起一个本地反向代理把请求转过去，Base URL 填代理地址（MiniMax 生图 / 生视频可直接跑 node tools/video-proxy.mjs）。';
+    if (e instanceof TypeError) return '连不上这个地址：可能是 Base URL 写错、断网，或该接口不允许浏览器直连（CORS）。对策：' + relayAdvice();
     return '请求失败：' + (msg || '未知错误');
   }
 
@@ -721,7 +746,7 @@ import { Prefs } from './prefs.ts';
             level: 'fail',
             message: friendlyNetwork(e)
               + (e instanceof TypeError
-                ? '（MiniMax 不允许浏览器直连：先起本地转发 node tools/video-proxy.mjs，接口地址改填 http://127.0.0.1:4320）'
+                ? relayParen()
                 : ''),
           };
         }
@@ -786,7 +811,7 @@ import { Prefs } from './prefs.ts';
           }, IMAGE_GEN_TIMEOUT_MS);
         } catch (e) {
           if (e instanceof TypeError) {
-            throw new Error('该接口不允许浏览器直连（CORS）：请求被浏览器拦下了，这次没有产生费用。可起本地转发 node tools/video-proxy.mjs（接口地址改填 http://127.0.0.1:4320）后重试。');
+            throw new Error(relayFail('请求'));
           }
           if (e && e.name === 'TimeoutError') {
             throw new Error('等了 ' + Math.round(IMAGE_GEN_TIMEOUT_MS / 1000) + ' 秒还没出图：接口可能正在排队，稍后再试一次。');
@@ -1120,7 +1145,7 @@ import { Prefs } from './prefs.ts';
           level: 'fail',
           message: friendlyNetwork(e)
             + (e instanceof TypeError
-              ? '（MiniMax 不允许浏览器直连：先起本地转发 node tools/video-proxy.mjs，接口地址改填 http://127.0.0.1:4320）'
+              ? relayParen()
               : ''),
         };
       }
@@ -1171,7 +1196,7 @@ import { Prefs } from './prefs.ts';
       } catch (e) {
         // 提交阶段 TypeError → 大概率是 CORS 预检被拦：明确提示，不重试
         if (e instanceof TypeError) {
-          throw new Error('该接口不允许浏览器直连（CORS）：提交请求被浏览器拦下了，这次没有产生费用。可起本地转发 node tools/video-proxy.mjs（接口地址改填 http://127.0.0.1:4320）后重试。');
+          throw new Error(relayFail('提交请求'));
         }
         if (e && e.name === 'TimeoutError') {
           throw new Error('提交请求 ' + Math.round(VIDEO_SUBMIT_TIMEOUT_MS / 1000) + ' 秒没有响应：任务可能没提交上去（这次没拿到 task_id），稍后再试一次。');

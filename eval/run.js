@@ -349,11 +349,15 @@ function checkCardProfile() {
     { role: 'user', content: '[玩家行动] 第二句' },
   );
   const plainAsm = Context.messagesToText(Context.assembleAI1(layerStory, '继续'));
-  push('默认层：[当前情势] 常驻、【世界状态卡】不常驻',
-    plainAsm.indexOf('[当前情势]') !== -1 && plainAsm.indexOf('[世界状态卡]') === -1, 'ok');
+  push('默认层：不再注入 [当前情势] 一行、【世界状态卡】不常驻',
+    plainAsm.indexOf('[当前情势]') === -1 && plainAsm.indexOf('[世界状态卡]') === -1, 'ok');
 
-  push('omitSummaryLine：[当前情势] 整条不注入',
-    Context.messagesToText(Context.assembleAI1(layerStory, '继续', { omitSummaryLine: true })).indexOf('[当前情势]') === -1, 'ok');
+  // 摘要层：没摘要时一个字都不多（不留空 system 块、不留「（无）」占位），有摘要才带 [前情摘要]
+  const sumStory = Store.newStory({ mode: 'chat', premise: '角色扮演：沈砚', characterCard: card2 });
+  sumStory.summaries.push('【第一幕】雨夜车站｜凌晨｜发生：门开了｜伏笔：未寄出的信');
+  push('摘要层：没摘要不注入、有摘要才带 [前情摘要]',
+    plainAsm.indexOf('[前情摘要]') === -1
+      && Context.messagesToText(Context.assembleAI1(sumStory, '继续')).indexOf('[前情摘要]') !== -1, 'ok');
 
   push('includeWorld：常驻整张世界状态卡',
     Context.messagesToText(Context.assembleAI1(layerStory, '继续', { includeWorld: true })).indexOf('[世界状态卡]') !== -1, 'ok');

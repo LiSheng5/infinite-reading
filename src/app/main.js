@@ -8,6 +8,7 @@
  * 存档：统一走 Store（schema v3）；缩略图随存档，原图以 Blob 存 IndexedDB。
  */
 import { Sidecar } from '../core/sidecar.ts';
+import { IMAGE_VIDEO_DISABLED, IMAGE_VIDEO_SHORT } from '../core/featureFlags.ts';
 import { Nav } from '../ui/navigation.js';
 import { installShell } from '../ui/modalHost.js';
 import { esc as storyPanelEsc } from '../screens/storyPrefs/panel.svelte.js';
@@ -106,6 +107,14 @@ import { A, renderChat, saveAll, toast } from './core.js';
     $('#btn-video-i2v').onclick = () => { A.closeMenus(); A.videoFromCurrentImage(); };
     $('#btn-video-t2v').onclick = () => { A.closeMenus(); A.videoFromPlot(); };
     $('#btn-manual-video').onclick = () => { if (S.story) A.generateVideo(); };
+    // 生图 / 生视频重构期（src/core/featureFlags.ts）：顶栏「⋯」里的两个入口一起禁用。
+    // 这段 DOM 写在 index.html（静态壳），不是 Svelte 渲染的，所以只能在这里按 id 关。
+    if (IMAGE_VIDEO_DISABLED) {
+      for (const id of ['#btn-manual-gen', '#btn-manual-video']) {
+        const el = $(id);
+        if (el) { el.disabled = true; el.title = IMAGE_VIDEO_SHORT; }
+      }
+    }
     $('#btn-video-cancel').onclick = () => A.cancelActiveVideo();
     $('#btn-toggle-image').onclick = A.toggleStagePanel;
     $('#btn-stage-painter').onclick = e => { if (e) e.stopPropagation(); A.openWorkbench(null); };

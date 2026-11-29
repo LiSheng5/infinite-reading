@@ -587,6 +587,13 @@
 }
 .ctx-legend-fill { display: block; height: 100%; border-radius: 999px; }
 .ctx-legend-val { flex: none; min-width: 34px; text-align: right; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+/* 子项（其中工具说明 / 其中前情摘要）：比父行小半号、浅一档，左边一条细竖线表示从属关系。
+   缩进量对齐父行文字起点（圆点 7px + gap 8px = 15px），读起来是「这是上一行的明细」而不是并列项 */
+.ctx-legend-row.is-sub { margin-left: 3px; padding-left: 12px; border-left: 1px solid var(--line); }
+.ctx-legend-row.is-sub .ctx-legend-name { font-size: 11px; color: var(--ink-dim); }
+.ctx-legend-row.is-sub .ctx-legend-val { font-size: 11px; color: var(--ink-faint); }
+.ctx-legend-row.is-sub .ctx-dot { width: 5px; height: 5px; }
+.ctx-legend-row.is-sub .ctx-legend-track { width: 24px; height: 2px; }
 .ctx-seg[data-layer="system"], .ctx-dot[data-layer="system"], .ctx-legend-fill[data-layer="system"] { background: var(--ctx-system); }
 .ctx-seg[data-layer="persistent"], .ctx-dot[data-layer="persistent"], .ctx-legend-fill[data-layer="persistent"] { background: var(--ctx-persistent); }
 .ctx-seg[data-layer="summary"], .ctx-dot[data-layer="summary"], .ctx-legend-fill[data-layer="summary"] { background: var(--ctx-summary); }
@@ -1026,6 +1033,9 @@ html[data-motion="rich"] .stage-empty {
   transition: color var(--m-t-color-fast) var(--ease-out), border-color var(--m-t-color-fast) var(--ease-out), background-color var(--m-t-color-fast) var(--ease-out);
 }
 .stage-btn:hover { color: var(--accent); border-color: var(--accent-line); background: var(--stage-btn-hover); }
+/* 生图 / 生视频重构期：舞台三个入口 disabled（原因写在 title 里）——压暗、悬停不再点亮 */
+.stage-btn:disabled { opacity: .4; cursor: not-allowed; }
+.stage-btn:disabled:hover { color: var(--on-ink); border-color: var(--line); background: var(--stage-btn-bg); }
 .stage-exit {
   position: absolute; left: 10px; top: 10px; z-index: 5;
   width: 40px; height: 40px;

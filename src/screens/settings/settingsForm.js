@@ -32,7 +32,17 @@
  */
 
 import { Sidecar } from '../../core/sidecar.ts';
+import {
+  IMAGE_VIDEO_DISABLED, IMAGE_VIDEO_NOTE,
+  SIDECAR_DISABLED, SIDECAR_NOTE, SIDECAR_SHORT,
+} from '../../core/featureFlags.ts';
 import { A } from '../../app/core.js';
+
+/* 停用位的块内说明（原因见 featureFlags.ts）：整块会 disabled，字段看得见、改不了。
+ * 每处停用都由「开关 + 一句说明」组成，恢复功能时把开关改回 false，这里自动跟着变。 */
+const frozenNote = (id, note, on) => (on
+  ? [{ k: 'text', id: id, cls: 'hint warn entry-desc', text: note }]
+  : []);
 
 /* 布局 / 选项显示 / 字号 / 宽度 / 密度 / 画幅的显示名与「本对话设置」共用 app/core.js 的 UI_COPY：
  * 同一件事在「全局设置」和「本对话设置」里的措辞必须一样，两份各写一遍迟早对不上。
@@ -328,9 +338,11 @@ export const GROUPS = [
     blocks: [
       {
         id: 'fs-image',
-        legend: '生图模型',
+        legend: '生图模型（🧪 测试中）',
+        disabled: IMAGE_VIDEO_DISABLED,
         sub: '为每一幕作画。可以和对话不是同一家（有些服务商只做对话，就再配一家）。',
         nodes: [
+          ...frozenNote('hint-image-frozen', IMAGE_VIDEO_NOTE, IMAGE_VIDEO_DISABLED),
           { k: 'select', id: 's-image-provider', label: '生图适配器', options: [
             ['openai-images', 'OpenAI 兼容（自动拼 /images/generations）'],
             ['minimax-image', 'MiniMax 原生（/v1/image_generation）'],
@@ -373,9 +385,11 @@ export const GROUPS = [
       },
       {
         id: 'fs-video',
-        legend: '生视频模型',
+        legend: '生视频模型（🧪 测试中）',
+        disabled: IMAGE_VIDEO_DISABLED,
         sub: 'MiniMax 生视频（V2）。视频是异步任务，通常 1~3 分钟出结果，<b>按秒计费</b>。',
         nodes: [
+          ...frozenNote('hint-video-frozen', IMAGE_VIDEO_NOTE, IMAGE_VIDEO_DISABLED),
           { k: 'datalist', id: 'dl-video-base', options: VIDEO_BASE_OPTIONS },
           { k: 'grid2', items: [
             { k: 'field', id: 's-video-base', label: '接口地址 Base URL', type: 'text', list: 'dl-video-base', placeholder: 'https://api.minimaxi.com 或 https://api.minimax.io' },
@@ -456,8 +470,11 @@ export const GROUPS = [
         // 块级折叠：低频可选。端口有默认值，不算「配置过」——只有 token 非空才算
         opt: true,
         fold: { auto: 'filled:#s-sidecar-token', on: 'filled:#s-sidecar-token', tagOn: '已配置', tagOff: '未配置' },
+        disabled: SIDECAR_DISABLED,
+        open: SIDECAR_DISABLED,          // 停用期默认展开：让人一眼看到这块长什么样、字段为什么改不了
         sub: '可选的本地小服务，只监听 127.0.0.1。邮件、定时主动、代下单都靠它；没启动时这些功能保持禁用，其它功能不受影响。',
         nodes: [
+          ...frozenNote('hint-sidecar-frozen', SIDECAR_NOTE, SIDECAR_DISABLED),
           { k: 'text', id: 'sidecar-state', cls: 'hint', text: '未启动' },
           { k: 'grid2', items: [
             { k: 'field', id: 's-sidecar-port', label: '端口', type: 'number', attrs: { min: '1', max: '65535' }, placeholder: String(Sidecar.DEFAULT_PORT) },
@@ -471,6 +488,7 @@ export const GROUPS = [
       },
       {
         id: 'fs-email', legend: A.UI_COPY.features.email,
+        disabled: SIDECAR_DISABLED,
         // 块级折叠：默认关闭的可选服务。展开条件 = 启用过 或 填过关键字段；
         // 状态标签只看启用开关（「填过但没启用」不该显示成已启用）
         opt: true,
@@ -480,6 +498,7 @@ export const GROUPS = [
         },
         sub: '默认关闭。白名单由本地服务硬校验：名单外的收件人只能先生成草稿，你确认后才会发出；所有发送 / 草稿 / 拒绝都有审计记录。',
         nodes: [
+          ...frozenNote('hint-email-frozen', SIDECAR_NOTE, SIDECAR_DISABLED),
           { k: 'check', id: 's-email-enabled', text: '启用邮件功能' },
           // 原「详细设置」折叠已由块级折叠顶替（再折一层要开两次才看得到字段），字段原样上提
           { k: 'grid2', items: [
@@ -498,6 +517,7 @@ export const GROUPS = [
       },
       {
         id: 'fs-schedule', legend: A.UI_COPY.features.schedule,
+        disabled: SIDECAR_DISABLED,
         opt: true,
         fold: {
           auto: 'checked:#s-sched-enabled|filled:#s-sched-quiet',
@@ -505,6 +525,7 @@ export const GROUPS = [
         },
         sub: '默认关闭。免打扰时段与每日上限只存在本地服务里，<b>模型改不了</b>；模型提议的安排一律进「待确认」，要你点确认才生效。调度必须由本地服务常驻。',
         nodes: [
+          ...frozenNote('hint-sched-frozen', SIDECAR_NOTE, SIDECAR_DISABLED),
           { k: 'check', id: 's-sched-enabled', text: '启用定时主动联系' },
           { k: 'check', id: 's-sched-paused', text: '一键暂停所有主动行为' },
           { k: 'grid2', items: [
@@ -523,6 +544,7 @@ export const GROUPS = [
       },
       {
         id: 'fs-payment', legend: A.UI_COPY.features.payment,
+        disabled: SIDECAR_DISABLED,
         opt: true,
         fold: {
           auto: 'checked:#s-pay-enabled|filled:#s-pay-merchants,#s-pay-categories',
@@ -530,6 +552,7 @@ export const GROUPS = [
         },
         sub: '默认关闭。策略由本地服务在代码层强制，AI 拿不到任何支付凭证；额度默认全是 0 = 什么都不放行。<b>AI 可能出错，请设置合理额度。</b>',
         nodes: [
+          ...frozenNote('hint-pay-frozen', SIDECAR_NOTE, SIDECAR_DISABLED),
           { k: 'check', id: 's-pay-enabled', text: '启用代下单功能' },
           { k: 'grid2', items: [
             { k: 'select', id: 's-pay-provider', label: '渠道', options: [

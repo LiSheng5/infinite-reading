@@ -16,15 +16,22 @@ An AI visual novel that never ends: you improvise the story with an LLM, and an 
 ## Features
 
 - 🎭 **Improvise freely** — type anything, or pick one of the choices the AI offers.
-- 🎨 **A painter that draws live** — the English prompt is visible and editable, and you can talk to the painter to revise the image.
+- 🎨 **A painter that draws live (🧪 experimental)** — the English prompt is visible and editable, and you can talk to the painter to revise the image.
 - 🧭 **Two modes** — Story (choices) and Chat. Chat is a tool-using assistant (draw, remember, schedule, draft email, buy — the last two only ever become proposals you confirm, and are off by default). Want to play a character? Add a card (SillyTavern V2/V3 import, relationship memory, user profile) — the card is optional; without one it is a plain assistant.
 - 🧠 **It remembers** — an explicit "world state card" plus on-demand recall and auto-compression at 70% of the context window, so long sessions don't forget.
 - 📚 **Made to last** — story shelf, save points, `.irstory.json` import/export, and import of raw story text.
 - 🔌 **Any model** — chat and image models are configured separately; any OpenAI-compatible endpoint works (cloud or local, set your own Base URL).
-- 🖼 **MiniMax image generation (`image-01` / `image-01-live`)** — pick **MiniMax native** in the image adapter to use the official `/v1/image_generation`; `image-01-live` supports four style presets (漫画 / 元气 / 中世纪 / 水彩 — manga / energetic / medieval / watercolor, via custom params like `style.style_type=漫画, style.style_weight=0.8`). If the browser is blocked by CORS, run `node tools/video-proxy.mjs` (one local relay process serves both image and video), base URL `http://127.0.0.1:4320`.
-- 🖥 **ComfyUI local image generation (zero API cost)** — pick **ComfyUI local** in the image adapter, set the base URL to `http://127.0.0.1:8188`, and paste the workflow JSON exported from ComfyUI ("Export (API)") into settings. Each render only replaces the positive prompt, the random seed and the width/height; model, steps and the negative prompt all stay exactly as in your workflow. Start ComfyUI with `--enable-cors-header "*"` to allow browser access; renders may take up to 10 minutes.
+- 🖼 **MiniMax image generation (`image-01` / `image-01-live`, 🧪 experimental)** — pick **MiniMax native** in the image adapter to use the official `/v1/image_generation`; `image-01-live` supports four style presets (漫画 / 元气 / 中世纪 / 水彩 — manga / energetic / medieval / watercolor, via custom params like `style.style_type=漫画, style.style_weight=0.8`). If the browser is blocked by CORS, run `node tools/video-proxy.mjs` (🧪 experimental; one local relay process serves both image and video), base URL `http://127.0.0.1:4320`.
+- 🖥 **ComfyUI local image generation (zero API cost, 🧪 experimental)** — pick **ComfyUI local** in the image adapter, set the base URL to `http://127.0.0.1:8188`, and paste the workflow JSON exported from ComfyUI ("Export (API)") into settings. Each render only replaces the positive prompt, the random seed and the width/height; model, steps and the negative prompt all stay exactly as in your workflow. Start ComfyUI with `--enable-cors-header "*"` to allow browser access; renders may take up to 10 minutes.
 - 🎯 **Consistent art style** — the painter writes each prompt on top of the previous image's full prompt as a "diff base" (style words kept verbatim, only the plot-driven part rewritten). With "reference = last image" enabled in settings, a JPEG of the previous image (long edge ≤ 1024) is also submitted as `subject_reference`, keeping faces and outfits coherent across scenes.
-- 🎬 **Video (MiniMax)** — the 🎬 button on the story stage opens a small menu: "video from current image" / "video from the plot". The painter writes a motion prompt, a MiniMax async task runs on its own queue (10s polling, never blocks image generation), and the finished MP4 is stored in IndexedDB and played on stage. Reload or switch stories mid-run and the same task is picked up again. Uses the MiniMax V2 API (`MiniMax-H3` / `MiniMax-H3-Max`). If the browser is blocked by CORS, run `node tools/video-proxy.mjs` (a dependency-free local relay) and set the base URL to `http://127.0.0.1:4320`.
+- 🎬 **Video (MiniMax, 🧪 experimental)** — the 🎬 button on the story stage opens a small menu: "video from current image" / "video from the plot". The painter writes a motion prompt, a MiniMax async task runs on its own queue (10s polling, never blocks image generation), and the finished MP4 is stored in IndexedDB and played on stage. Reload or switch stories mid-run and the same task is picked up again. Uses the MiniMax V2 API (`MiniMax-H3` / `MiniMax-H3-Max`). If the browser is blocked by CORS, run `node tools/video-proxy.mjs` (🧪 experimental, a dependency-free local relay) and set the base URL to `http://127.0.0.1:4320`.
+
+**🚧 Two areas are being reworked and are frozen for now**:
+
+- **Image / video generation** — both settings sections stay visible but greyed out (nothing editable); the stage 🎨 / 🖌 / 🎬 and the header's "draw this scene / generate video" entries are disabled; the chat image tool is no longer injected. **ComfyUI local generation** and the **`tools/video-proxy.mjs`** local relay belong to the same chain and are equally inactive.
+- **Local sidecar trio (email / proactive scheduling / delegated purchase)** — the "local service" block and the three feature blocks stay visible but greyed out (expanded by default, status tag reads "under rework"); the three matching chat tools are no longer injected and the three entries in the `＋` menu are disabled.
+
+The entries stay visible so you can see what the features look like before they are finished; the switches live in `src/core/featureFlags.ts` (`IMAGE_VIDEO_DISABLED` / `SIDECAR_DISABLED`) — flip them back to `false` to restore. The notes above are the spec for the rewrite, not a description of what works today.
 
 ## Quick start
 
@@ -63,15 +70,21 @@ cd infinite-reading
 
 ## Drawing (on demand only)
 
+> 🚧 **Status: under rework, the whole chain is frozen.** Image and video generation (three image adapters plus MiniMax video) is being rewritten: both settings sections say "🧪 experimental" and every field is greyed out; the stage and header entries for drawing / video are disabled; the chat `request_image` tool is not injected (its chip reads "image/video under rework"). The switch is `src/core/featureFlags.ts` — flip it back to `false` to restore.
+
 **Story mode no longer generates images automatically** (since v0.11.0 — not even at the opening): when you want a picture, click **🎨** on the stage (or **⋯ → Draw this scene**). The painter reads the last few turns, decides what to draw, and writes the image back to the current scene; clicking again for the same scene does not queue duplicates. The painter workbench ("redraw" / "force redraw by style card") works as before.
 
 In Chat, images still come from the model calling the image tool itself (it writes the prompt), or from the same manual button. The image tool is off by default (marked "testing"); turn it on under story settings → tools.
 
 ## Optional: local sidecar service (email / proactive scheduling / delegated purchase)
 
+> 🚧 **Currently frozen (under rework)**: every field in this section is visible but greyed out in settings, and the three chat entries (draft email / proactive scheduling / delegated purchase) are disabled. Read this section to see what it will look like; enable it again once the rewrite lands.
+
 > 🧪 **Status: experimental (testing).** These three capabilities are still being validated; interfaces, config keys and behavior may change without notice, and backward compatibility is not guaranteed. **Feel free to skip this whole section**: `sidecar/` is a self-contained directory — if you don't start it and don't flip the switches, it never enters the main flow. The same goes for the four chat tools marked "testing" (image / schedule / email / purchase): they are all off by default and only affect that conversation.
 
 > ⚠️ **Risk notice: AI makes mistakes. Set sensible limits.** All three capabilities ship **off by default**, with **0** limits and an **empty** allowlist — nothing goes through until you turn it on.
+
+> 📄 **Not available on static hosting (GitHub Pages / Cloudflare Pages)**: there is no local process to talk to. The entries still render and say "local service not started" when clicked — you can see what the three features look like and which switches they have; run the repo locally (`node sidecar/server.mjs`) to actually use them.
 
 These three capabilities need an **optional** local service. Without it the app works as usual; the three entries just show "local service not started" and stay disabled:
 
@@ -110,6 +123,17 @@ Everything lives in the **current browser** (main store: IndexedDB, sized by the
 | Online demo | GitHub Pages workflow ships with the repo | Zero install: `https://LiSheng5.github.io/infinite-reading/` |
 | Self-hosted | `docker compose up -d` → `http://localhost:8080/` | NAS / LAN / always-on (the container is stateless; data stays in each visitor's browser) |
 | Optional local service | `node sidecar/server.mjs` | Only if you want email / proactive scheduling / delegated purchase (Node ≥ 24 — needs the built-in `node:sqlite`; see `sidecar/README.md`) |
+
+**One codebase, different capabilities per deployment** (🧪 = experimental):
+
+| Capability | Opened locally (`启动.bat` / `serve.py` / single file / Docker) | Static hosting (GitHub Pages / Cloudflare Pages) |
+|---|---|---|
+| Story / chat / shelf / saves / backup | ✅ | ✅ |
+| Image / video 🧪 (under rework) | Entries and fields visible but greyed out; no output | Same on both (the freeze is independent of hosting) |
+| Sidecar trio: email / proactive scheduling / delegated purchase 🧪 (under rework) | Entries and fields visible but greyed out; tools not injected | Same on both (the freeze is independent of hosting) |
+| CORS relay `tools/video-proxy.mjs` 🧪 (under rework) | Frozen along with image / video generation | Same on both |
+
+> **On static hosting, "visible but unusable" is deliberate**: those entries are not hidden — you can see what the feature looks like, which switches it has, and what the message says; only the part that needs a local process, a local port, or a local relay cannot exist inside a browser sandbox. To actually use them, run the repo locally (`启动.bat` or `python tools/serve.py`) or self-host (`docker compose up -d`).
 
 **Installable (PWA)**: open it over `https` or `localhost` and the browser offers an install action — you get a desktop icon and offline launch. The Service Worker only caches same-origin static assets; **cross-origin API calls and your API key never enter any cache**.
 
