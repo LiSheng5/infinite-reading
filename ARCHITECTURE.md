@@ -268,7 +268,7 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 | **不把 `tool_calls` 写进历史** | `src/core/context.ts`：`slimReply`（定义与导出）、`assistantEntry`（条目形状的唯一口径）；消费方 `src/app/turn.js` 的 `assistantMessage`（转接 `Context.assistantEntry`） | assistant 消息带 `tool_calls` 却没有配对 `tool` 结果会触发 400；工具调用只留一条 `{type:'tool'}` 日志 |
 | **`reasoning` 不进请求体** | `src/core/context.ts`：`assembleAI1` 只取 `role/content` | 思考链只用于显示 |
 | **`usage` 只存不发** | 旁白条目可带 `usage { prompt, completion, total, cached?, reasoning? }`（`src/core/providers.ts` 的 `normalizeUsage`；一回合多次请求由 `mergeUsage` 相加，`turn.js` 的 `pushNarrationEntry` 写入）。服务商没上报就没有这个字段；不进请求体、不参与上下文预算，只用于气泡底部的用量小字。流式请求默认带 `stream_options.include_usage`，服务商 400 点名它时去掉重发一次 | 用量显示是附加信息，缺失不影响回合；旧档与 0.13.0 导出格式不受影响（新增可选字段） |
-| **压缩阈值 70%，保留窗口按 token 自适应** | `src/core/context.ts`：`COMPRESS_RATIO`、`fitWindow`、`planCompression` | 已知容量时组装窗口按 token 动态（最多吃窗口一半，条数 ∈ [4, 40]），未知退回 8 条（评测口径不变）；超预算但无可压时降级保留窗口自救；组装前先查预算、超了就地先压再组 |
+| **压缩阈值 70%，保留窗口按 token 自适应** | `src/core/context.ts`：`COMPRESS_RATIO`、`fitWindow`、`planCompression` | 已知容量时组装窗口只按 token 动态（最多吃窗口一半，**不设条数上限**——旧的 40 条魔数会在 41~80 条区间留下「既不发送、也没进摘要」的空窗），未知退回 8 条；压缩触发线就是发送窗口（装不下就压，压完留 35% 窗口），所以没有静默丢弃；超预算但无可压时降级保留窗口自救；组装前先查预算、超了就地先压再组 |
 | **每轮工具调用上限 2 次** | `src/core/context.ts`：`MAX_TOOL_CALLS_PER_TURN` | 防止模型反复调工具烧钱；超限调用留痕并告知模型，不静默丢弃 |
 | **工具结果按语义分流** | `src/app/round.js`：`invokeAI1`（`callAI1` 只是一层转接） | `recall_*` 调了就注入重发（模型要的信息）；`request_image`（聊天）已异步化——写了正文就不重发，仅 `noProse` 时把「已排队生图」提示注入；剧情模式的 `request_image`（旧历史诱导）按「该工具不可用」回传重发，不入队；`update_memory` / 调度工具 / 提案工具（`email_propose` / `payment_propose`，事后动作）仅无正文时重发；重发永不再带工具 |
 | **剧情作画只能点按钮**（v0.11.0） | `src/app/round.js`（删 `maybeEnqueueImage` 与开局出图）、`src/core/context.ts`：`toolsForMode('choice')` 无 `request_image` | 回合结束 / 开局不再自动出图，`S.turnPaintedByTool` 已随去重需求一起删除；省掉没要求时的画师构思 + 生图开销 |
@@ -360,15 +360,15 @@ src/app/core.js（应用层内核：注册表 A / 共享状态 / 小工具）
 4. **前情摘要栈** `summaries[]`（`trimSummaries` 限长）：**没有摘要就整块不注入**，不留空 system 块、不留「（无）」占位。
 5. **启发式注入** `matchEntityTerms` + `heuristicBlock`：玩家话里出现世界卡实体词时，按条数上限带回对应条目；无实体词则零成本不注入。
 6. **按需召回**：召回类工具只有 `recall_world_state` / `recall_style_card` 两个（此外还有 `update_memory` 与聊天的 `request_image`），客户端以「单次重发」实现（`RECALL_TOOL_SCOPE` 同时决定注入哪一块）。画师工作台对话另有一个 `recall_recent_plot`（取最近 10 条原文）：工具**定义**是 `RECALL_RECENT_PLOT_TOOL`，由 `src/app/painter.js` 挂到 `cfg.tools`；`assemblePainter` 只在 `opts.mode === 'chat'` 分支读 `opts.tools`，据此决定要不要拼「[可用工具]」那一行提示。
-7. **最近消息窗口**：已知容量时按 token 动态装（最多吃窗口一半，条数 ∈ [4, 40]），未知退回 8 条；更早的内容在超过 70% 预算时由 `compressStory` 压进摘要栈（组装前先查预算、超了先压再组）。
+7. **最近消息窗口**：已知容量时按 token 动态装（最多吃窗口一半，不设条数上限），未知退回 8 条；装不下的部分由 `compressStory` 压进摘要栈——触发条件就是「这次请求装不下」（再加 70% 预算线兜底），压完保留 35% 窗口，给后续剧情留出增长空间（组装前先查预算、超了先压再组）。
 
 召回结果、工具回传、启发式与强制注入统一**并入本轮 user 消息前缀**（不插中段 system 块，规避兼容层吞中段 system）。
 
-聊天有卡（`story.characterCard`）时额外常驻角色卡与关系记忆（`characterCardText` / `relationshipBlock`）；无卡的聊天与剧情模式不常驻，避免涨预算。
+聊天有卡（`story.characterCard`）时只额外常驻**角色卡**（`characterCardText`）；关系块（`relationshipBlock`：阶段 / 纽带 / 备注）**不再常驻**——聊天模式的上下文里不出现世界卡的任何派生，需要时由模型自己调 `recall_world_state`，或用户点「🧠 注入完整记忆」（`forceInjectBlock` 仍带关系块，那是显式要求）。无卡的聊天与剧情模式同样不常驻，避免涨预算。
 
 **用量指示器**（对话输入区常驻）：入口是一枚 34px 的**圆环**（弧长 = 占窗口比例，中心是百分比；10% 以下补一位小数，**不到 0.1% 一律写「≈0%」**——一位小数会把 0.05% 进位成 0.1%，1M 窗口下刚开局正好是这个量级，写 0.1% 等于骗人），点按 / 键盘聚焦展开**明细面板**（非模态，Esc 或点外面关）。只读，与压缩判定同源——`src/core/ctxusage.ts` 用 `estimateTokensOf(assembleAI1(story, '', opts))` 估算「下一轮请求」的 token、用 `compressThreshold(window)` 取自动压缩线（不另写一套估算、不硬编码比例），组装选项走 `src/app/round.js` 的 `buildAssembleOpts` dry 口径（不写回合字段、不消费 🧠 一次性开关、不触发会改 story 的压缩）。估算失败界面显示「—」，原因走 `reportBackgroundFailure` 留 console。
 
-面板里**只有一个百分比**：抬头大字与圆环都是「占窗口」，回答「还剩多少到压缩线」；分段条也按窗口画，底槽剩下的就是余量。图例每一行只报**绝对 token**（各层各占多少），不再给每行百分比——两种口径都试过：按「占已用」算各行必然加起来 100%，和抬头那个「已用 0.1%」摆在一起谁也读不通；按「占窗口」算，1M 这类大窗口下每层只剩 0.0x%，同样读不出东西。core 仍按 6 层摊分（系统 / 常驻 / 摘要 / 工具 / 历史 / 本轮输入），**分组只发生在展示层**（`readmodel.js`）：图例 3 行封顶——系统与工具（system+tools）、常驻设定、对话消息（history+user）；工具说明与前情摘要缩进成「其中…」子项，只在对应层存在时出现（没装工具就没有工具子行，没压过就没有摘要子行）。子项是被包含的子集，所以顶层各行之和仍等于抬头总量，分段条也照旧按 6 层各自上色。`assembleAI1` 的可选 `opts.trace` 只记录每层占 `messages` 的下标区间，不传时返回值、顺序与性能不变；各层 token 由 `estimateTokensOf` 的**前缀差分**摊分（`C(to) − C(from)`），相邻层首尾相接，因此各层之和恒等于整体估算，估算仍只有一套。分层色只在 `css/tokens.css` 的 `--ctx-*` 定义（复用既有色值，不引入新色相）。
+面板里**只有一个百分比**：抬头大字与圆环都是「占窗口」，回答「还剩多少到压缩线」；分段条也按窗口画，底槽剩下的就是余量。图例每一行只报**绝对 token**（各层各占多少），不再给每行百分比——两种口径都试过：按「占已用」算各行必然加起来 100%，和抬头那个「已用 0.1%」摆在一起谁也读不通；按「占窗口」算，1M 这类大窗口下每层只剩 0.0x%，同样读不出东西。core 仍按 6 层摊分（系统 / 常驻 / 摘要 / 工具 / 历史 / 本轮输入），**分组只发生在展示层**（`readmodel.js`）：图例 3 行封顶——系统与工具（system+tools）、常驻设定、对话消息（history+user+summary）；工具说明与前情摘要缩进成「其中…」子项，只在对应层存在时出现（没装工具就没有工具子行，没压过就没有摘要子行）。子项是被包含的子集，所以顶层各行之和仍等于抬头总量，分段条也照旧按 6 层各自上色。**真有消息没进请求**（条数超出这次能带的量）时，「对话消息」下面补一行「请求内 N 条，另有 M 条未发送」——面板不能自称带上了全部历史。`assembleAI1` 的可选 `opts.trace` 只记录每层占 `messages` 的下标区间，不传时返回值、顺序与性能不变；各层 token 由 `estimateTokensOf` 的**前缀差分**摊分（`C(to) − C(from)`），相邻层首尾相接，因此各层之和恒等于整体估算，估算仍只有一套。分层色只在 `css/tokens.css` 的 `--ctx-*` 定义（复用既有色值，不引入新色相）。
 
 **手动压缩与树**（回合之外，head 已 `sealed`）：压缩成功后必须 `Tree.resyncHead(story)` 再 `saveAll()`——它在 `resyncState` 之外，还按当前 `messages` 重算 head 的 `msgFloor / msgSnap`；否则切分支 / 重进故事会按旧窗口展开，把已压进摘要的消息重新塞回请求。`resyncHead` 只改 head，head 不是叶子时禁止手动压缩（后代各自持有自己的 State 与窗口）。留痕条目走 `Tree.pushLate`，不走 `story.log.push`。
 

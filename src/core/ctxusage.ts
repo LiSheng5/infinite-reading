@@ -44,6 +44,8 @@ interface CtxUsage {
   lastUsage: UsageReport | null;
   /** 分层明细（系统 / 常驻 / 摘要 / 工具 / 历史 / 本轮输入）；拿不到 trace 时为空数组 */
   layers: CtxLayer[];
+  /** 历史窗口：这次请求带了几条 / 故事里一共几条。sent < total 说明有消息没进请求 */
+  history: { sent: number; total: number };
 }
 
 /* warn 线取阈值的 85%：离自动压缩只剩一步（发送前会自动压一轮）之前先给一档预警，
@@ -68,10 +70,17 @@ export function describeContextUsage(story: any, opts?: any): CtxUsage {
   else if (tokens >= threshold) level = 'over';
   else if (tokens * WARN_DEN >= threshold * WARN_NUM) level = 'warn';
   else level = 'ok';
+  // 历史窗口：与 appendHistory 同一口径（显式 windowMessages 最优先，否则按 token 预算装）。
+  // sent < total 就是「既不发送、也没进摘要」的那一段——面板据此提示，不假装全带上了。
+  const all = (story && Array.isArray(story.messages)) ? story.messages : [];
+  const sent = o.windowMessages != null
+    ? Math.min(all.length, Math.max(0, +o.windowMessages || 0))
+    : Context.fitWindow(all, window);
   return {
     tokens: tokens, window: window, threshold: threshold, ratio: ratio, level: level,
     lastUsage: lastNarrationUsage(story),
     layers: layerBreakdown(messages, trace),
+    history: { sent: sent, total: all.length },
   };
 }
 

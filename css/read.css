@@ -594,6 +594,13 @@
 .ctx-legend-row.is-sub .ctx-legend-val { font-size: 11px; color: var(--ink-faint); }
 .ctx-legend-row.is-sub .ctx-dot { width: 5px; height: 5px; }
 .ctx-legend-row.is-sub .ctx-legend-track { width: 24px; height: 2px; }
+/* 未进请求的条数提示：贴在被说明的那一行下面，小字、无圆点、不参与「各行之和」 */
+.ctx-legend-note {
+  margin: -2px 0 0 15px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
 .ctx-seg[data-layer="system"], .ctx-dot[data-layer="system"], .ctx-legend-fill[data-layer="system"] { background: var(--ctx-system); }
 .ctx-seg[data-layer="persistent"], .ctx-dot[data-layer="persistent"], .ctx-legend-fill[data-layer="persistent"] { background: var(--ctx-persistent); }
 .ctx-seg[data-layer="summary"], .ctx-dot[data-layer="summary"], .ctx-legend-fill[data-layer="summary"] { background: var(--ctx-summary); }

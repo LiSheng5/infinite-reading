@@ -212,6 +212,10 @@
                           <span class="ctx-legend-val">{l.sub.tokens}</span>
                         </li>
                       {/if}
+                      <!-- 有消息没进请求（超出这次能带的条数）时补一行，别让「对话消息」看起来像全都在 -->
+                      {#if l.note}
+                        <li class="ctx-legend-note">{l.note}</li>
+                      {/if}
                     {/each}
                   </ul>
                 {/if}

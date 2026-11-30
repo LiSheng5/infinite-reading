@@ -234,9 +234,14 @@ function checkCardProfile() {
   const storyCard = Store.newStory({ mode: 'chat', premise: '角色扮演：沈砚', characterCard: card2 });
   Context.mergeWorld(storyCard.world, { relationship: { stage: '初次见面', bonds: ['旧书店的雨天'], notes: '彼此都在试探' } });
   const cardText = Context.messagesToText(Context.assembleAI1(storyCard, '你这里有什么书？'));
-  push('带卡聊天组装：角色卡 + 示例对话 + 关系记忆进系统提示词',
+  push('带卡聊天组装：角色卡 + 示例对话进系统提示词（关系块不再常驻）',
     cardText.indexOf('[角色卡]') !== -1 && cardText.indexOf('性格：冷淡、话少') !== -1
-      && cardText.indexOf('口吻') !== -1 && cardText.indexOf('[你们的关系]') !== -1 && cardText.indexOf('旧书店的雨天') !== -1,
+      && cardText.indexOf('口吻') !== -1 && cardText.indexOf('[你们的关系]') === -1,
+    'ok');
+  // 关系块没有消失，只是不再常驻：🧠「强行注入完整记忆」那条路仍然带上（那是用户显式要的）
+  push('关系块只在「强行注入完整记忆」里出现',
+    Context.messagesToText(Context.assembleAI1(storyCard, '继续', { forceInject: true })).indexOf('[你们的关系]') !== -1
+      && cardText.indexOf('旧书店的雨天') === -1,
     'ok');
   push('带卡聊天：历史里的旧（做）/（说）/（导演）内层标记被剥掉',
     (() => {

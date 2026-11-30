@@ -24,6 +24,8 @@ const core = H.loadCore;
 const { Context } = core('context');
 const { Prefs } = core('prefs');
 const { Store } = core('store');
+// 生图链路重构期整条停用（src/core/featureFlags.ts）：断言要跟着这个开关走，不能写死「一定下发」
+const { IMAGE_VIDEO_DISABLED } = core('featureFlags');
 
 /* ---------- 夹具 ---------- */
 
@@ -169,8 +171,10 @@ const SIDE_EFFECTS = ['schedule_once', 'email_propose', 'payment_propose'];
   const r = inject(story, { why: off });
   H.check('侧车离线：定时 / 邮件 / 下单都不下发（即便本对话全开）',
     SIDE_EFFECTS.every(n => !has(r.names, n)), r.names.join(','));
-  H.check('侧车离线：记忆与生图不受影响（只关依赖本地服务的三类）',
-    has(r.names, 'update_memory') && has(r.names, 'request_image'), r.names.join(','));
+  H.check('侧车离线：记忆不受影响，生图只受「生图链路停用」这一个开关管',
+    has(r.names, 'update_memory')
+      && (IMAGE_VIDEO_DISABLED ? !has(r.names, 'request_image') : has(r.names, 'request_image')),
+    r.names.join(','));
   H.check('侧车离线：why[k] 原样透传 sidecarFeatureWhy 的口径',
     r.why.schedule === '本地服务未启动' && r.why.email === '本地服务未启动', JSON.stringify(r.why));
 }

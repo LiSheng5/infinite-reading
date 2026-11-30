@@ -13,7 +13,7 @@
  *             —— 「{地点}｜{时间}｜在场｜伏笔」那行常驻情势已移除：剧情模式的每轮 JSON 自报里
  *                本就带着 地点/时间/人物/伏笔（历史中还在），聊天模式靠关系块 + update_memory，
  *                单独再占一行是把同一份状态说第二遍。要整张世界卡走 recall / includeWorld。
- *   [最近保留的 messages]（已知容量时按 token 动态装，∈ [4, 40]；未知退回 8 条）
+ *   [最近保留的 messages]（已知容量时按 token 动态装，最多吃窗口一半、不设条数上限；未知退回 8 条）
  *   [user]    召回 / 工具回传 / 启发式 / 强制注入作为前缀，后接 [玩家行动]
  *             （注入层并入 user 前缀而非中段 system 块，规避兼容层吞中段 system）
  * 世界卡默认不常驻，靠 recall 工具按需召回、或「强制注入」。
@@ -36,8 +36,14 @@
   const TONE_MAX_CHARS = 120;             // 风格基调注入上限（文本侧，此前只影响画面）
   const PREMISE_MAX_CHARS = 400;          // 常驻故事设定摘要上限（此前只在开局一回合在场）
   const WINDOW_MIN_MESSAGES = 4;          // 动态组装窗口下限
-  const WINDOW_MAX_MESSAGES = 40;         // 动态组装窗口上限
-  const WINDOW_TOKEN_RATIO = 0.5;         // 最近消息最多吃窗口的一半（另一半给系统块/注入/输出）
+  /* 发送窗口只按 token 预算算，不再设条数硬上限（旧 WINDOW_MAX_MESSAGES = 40）：
+   * 条数是魔数，和压缩触发线对不上就会留下「既不发送、也没进摘要」的空窗——
+   * 1M 窗口下 40 条封顶是唯一约束，长篇从第 21 轮起就开始静默丢消息。
+   * 现在「请求装不下」本身就是压缩的触发条件（见 planCompression），不会有中间态。 */
+  const WINDOW_TOKEN_RATIO = 0.5;         // 一次请求里历史最多吃窗口的一半（另一半给系统块/注入/输出）
+  /* 压缩后保留的历史 ≈ 窗口的 35%：必须低于发送线（50%），给下一段剧情留出 15% 的增长空间，
+   * 否则压完刚好又贴着上限，下一轮就再触发一次（每条消息都压一次 = 书记员每轮都在跑）。 */
+  const WINDOW_KEEP_RATIO = 0.35;
 
   /* 画师 scene 模式的「最近剧情」窗口——只带最近 N 回合的「玩家行动 + 旁白」，
    * 单条截断 200 字；更早的对话 / 世界卡 / 摘要栈 / 画像一律不进画师上下文（用完即弃）。 */
@@ -1101,20 +1107,21 @@
     return idx;
   }
 
-  // 动态组装窗口已知 contextWindow 时按 token 从最近往前装，
-  // 装到窗口一半为止，条数 ∈ [4, 40]；未知容量退回 DEFAULT_KEEP_MESSAGES。
-  // 组装（assembleAI1）与压缩保留（planCompression）共用同一函数，保证「压多少 / 留多少」同口径。
-  function fitWindow(msgs, contextWindow) {
+  /* 动态组装窗口：已知 contextWindow 时按 token 从最近往前装，装到 ratio 份额为止。
+   * 默认 = 发送窗口（WINDOW_TOKEN_RATIO，半个窗口，另一半留给系统块 / 注入 / 输出）；
+   * planCompression 传 WINDOW_KEEP_RATIO 取「压缩后保留多少」——同一个函数、同一套估算，
+   * 「发多少 / 留多少」不会各写一份。未知容量退回 DEFAULT_KEEP_MESSAGES（8 条）。
+   * 不设条数上限：上限只按 token 算，否则「装不下」与「该压缩」会错位成一段空窗。 */
+  function fitWindow(msgs, contextWindow, ratio?) {
     const cw = +contextWindow;
     if (!Number.isFinite(cw) || cw <= 0) return DEFAULT_KEEP_MESSAGES;
-    const budget = Math.floor(cw * WINDOW_TOKEN_RATIO);
+    const budget = Math.floor(cw * (ratio > 0 ? ratio : WINDOW_TOKEN_RATIO));
     let acc = 0, n = 0;
     for (let i = msgs.length - 1; i >= 0; i--) {
       const t = estimateTokens(String((msgs[i] && msgs[i].content) || ''));
       if (n > 0 && acc + t > budget) break;
       acc += t;
       n += 1;
-      if (n >= WINDOW_MAX_MESSAGES) break;
     }
     return Math.max(WINDOW_MIN_MESSAGES, n);
   }
@@ -1152,18 +1159,23 @@
       const plainF = isChatKind(story.mode);
       return { candidate: candidateF, groups: plainF ? groupByTurns(candidateF) : groupScenes(candidateF) };
     }
-    const keep0 = opts.keepMessages || fitWindow(story.messages, opts.contextWindow);
-    const max = opts.maxMessages || Math.max(DEFAULT_MAX_MESSAGES, keep0 * 2);
-    let overBudget = false;
     const cw = +opts.contextWindow;
-    if (Number.isFinite(cw) && cw > 0) {
+    const known = Number.isFinite(cw) && cw > 0;
+    /* 触发线 = 这次请求最多能装几条（发送窗口）。装不下就压——不留「既不发送、也没进摘要」
+     * 的中间态（旧的 2 倍积压线正是那个空窗的来源）。
+     * 容量未知时按 16 条兜底：那时没有 token 预算可比，按发送窗口（8 条）触发会每加一条就压一次。 */
+    const trigger = opts.maxMessages || (known ? fitWindow(story.messages, cw) : DEFAULT_MAX_MESSAGES);
+    /* 压完保留 35%：必须低于发送窗口（50%），否则压完正好又贴线，下一轮再压一次（书记员每轮都在跑）。 */
+    const keep0 = opts.keepMessages || (known ? fitWindow(story.messages, cw, WINDOW_KEEP_RATIO) : DEFAULT_KEEP_MESSAGES);
+    let overBudget = false;
+    if (known) {
       const threshold = compressThreshold(cw);
       const est = (opts.estimatedTokens !== undefined && Number.isFinite(+opts.estimatedTokens))
         ? +opts.estimatedTokens
         : estimateContextTokens(story, '');
       overBudget = est > threshold;
     }
-    if (story.messages.length <= max && !overBudget) return null;
+    if (story.messages.length <= trigger && !overBudget) return null;
 
     // 超预算但常规保留条数下无可压（小窗口 + 长旁白）时，
     // 降级保留窗口（×0.75 → ×0.5 → ×0.25，下限 2 条）再压，别每轮超发；
@@ -1204,9 +1216,11 @@
   /**
    * 压缩 story：把超出保留窗口的旧回合压进摘要栈（就地改写 summaries / messages / world）。
    * 触发条件（判定与切分见 planCompression）：
-   *   ① 积压条数 > maxMessages（兜底，容量未知时也保证有界）；
+   *   ① 消息条数 > 一次请求装得下的条数（已知容量时 = fitWindow；未知容量时 = maxMessages / 16 条）——
+   *      装不下就压，不留「既不发送、也没进摘要」的中间态；
    *   ② 组装后的 token 估算 > contextWindow × COMPRESS_RATIO（容量来自能力登记表或用户手填）；
    *   ③ opts.force（手动压缩）：忽略 ①②，固定保留最近 keepMessages 条（成对、最少 2）。
+   * 压缩后保留 WINDOW_KEEP_RATIO（35% 窗口）内的最近消息——低于发送线，压完还能写十几轮。
    * @param {object} [opts] { keepMessages, maxMessages, maxSummaries, summarize, contextWindow, estimatedTokens, force }
    * @returns {null|{compressedTurns, messagesRemoved, summaries}}
    */
@@ -1745,9 +1759,8 @@
         const ct = characterCardText(story.characterCard);
         if (ct) parts.push({ role: 'system', content: ct });
       }
-      // 聊天关系记忆常驻（choice 靠召回工具，不占常驻预算，剧情人物走 JSON 契约自报）
-      const rb = relationshipBlock(story.world);
-      if (rb) parts.push({ role: 'system', content: rb });
+      // 关系块不再常驻：聊天模式的上下文里不出现世界卡的任何派生（地点/时间/在场/关系），
+      // 需要时由模型自己调 recall_world_state；「强制注入完整记忆」那条路仍然带关系块。
     }
     appendProfileBlock(parts, ctx);
     if (ctx.opts.includeWorld) parts.push({ role: 'system', content: '[世界状态卡]\n' + worldCardText(story.world) });
@@ -1785,8 +1798,9 @@
   function appendHistory(out, ctx: AssembleCtx) {
     const opts = ctx.opts;
     const msgs = ctx.story.messages || [];
-    // 组装窗口：已知容量时按 token 动态装（≤ 窗口一半，∈ [4, 40]），未知退回 8 条；
-    // 更早的原文交给摘要栈。opts.windowMessages 显式指定时永远最优先。
+    // 组装窗口：已知容量时按 token 动态装（最多吃窗口一半，不设条数上限），未知退回 8 条；
+    // 装不下的那部分由 planCompression 压进摘要栈（触发线与这里同一口径，不会有静默丢弃）。
+    // opts.windowMessages 显式指定时永远最优先。
     const windowSize = opts.windowMessages != null
       ? opts.windowMessages
       : fitWindow(msgs, opts.contextWindow);
@@ -2004,7 +2018,7 @@
     COMPRESS_RATIO,
     DEFAULT_KEEP_MESSAGES, DEFAULT_MAX_MESSAGES, DEFAULT_MAX_SUMMARIES,
     TONE_MAX_CHARS, PREMISE_MAX_CHARS,
-    WINDOW_MIN_MESSAGES, WINDOW_MAX_MESSAGES, WINDOW_TOKEN_RATIO, fitWindow,
+    WINDOW_MIN_MESSAGES, WINDOW_TOKEN_RATIO, WINDOW_KEEP_RATIO, fitWindow,
     systemForMode, chatSystem, CHAT_CORE, CHAT_ROLE, PROPOSAL_RED_LINE, CHAT_TOOL_CATEGORIES,
     JSON_ONLY, WORLD_CARD_JSON,
     PAINTER_SYSTEM, PAINTER_CHAT_SYSTEM, PAINTER_STYLES_SYSTEM, PAINTER_CARD_SYSTEM,

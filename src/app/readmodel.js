@@ -402,8 +402,12 @@ import { A } from './core.js';
         if (tk('persistent') > 0) out.push(row('persistent', '常驻设定', tk('persistent')));
         const dialogue = tk('history') + tk('user') + tk('summary');
         if (dialogue > 0) {
-          out.push(row('history', '对话消息', dialogue,
-            tk('summary') > 0 ? { key: 'summary', label: '其中前情摘要', tokens: tk('summary') } : null));
+          const rowD = row('history', '对话消息', dialogue,
+            tk('summary') > 0 ? { key: 'summary', label: '其中前情摘要', tokens: tk('summary') } : null);
+          // 有消息没进请求时明说：这一行报的 token 只覆盖真正发出去的条数
+          const h = u.history || { sent: 0, total: 0 };
+          if (h.total > h.sent) rowD.note = '请求内 ' + h.sent + ' 条，另有 ' + (h.total - h.sent) + ' 条未发送';
+          out.push(rowD);
         }
         return out;
       })(),
