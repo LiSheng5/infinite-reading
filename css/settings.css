@@ -228,7 +228,7 @@ fieldset.feature-off legend { color: var(--ink-dim); }
 
 /* ==================== 字号 / 内容宽度 / 密度令牌 ==================== */
 #screen-game { --font-scale: 1; --content-w: 760px; --density: 1; }
-/* 聊天布局：内容列宽度吃 --content-w（居中） */
+/* 对话布局：内容列宽度吃 --content-w（居中） */
 #screen-game[data-layout="chat"] .chat-scroll {
   padding-left: max(16px, calc((100% - var(--content-w, 760px)) / 2));
   padding-right: max(16px, calc((100% - var(--content-w, 760px)) / 2));
@@ -239,7 +239,7 @@ fieldset.feature-off legend { color: var(--ink-dim); }
 @media (max-width: 480px) {
   #screen-game .chat-scroll .bubble { font-size: calc(16.5px * var(--font-scale, 1)); }
 }
-/* 密度：气泡间距同时缩（剧情 / 聊天统一） */
+/* 密度：气泡间距同时缩（剧情 / 对话统一） */
 #screen-game .chat-scroll { gap: calc(22px * var(--density, 1)); }
 @media (max-width: 900px) {
   #screen-game .chat-scroll { gap: calc(18px * var(--density, 1)); }

@@ -16,7 +16,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   const { $, Store, MODE_LABELS, IMAGE_ASPECTS, SCRIBE_UNCONFIGURED, irConfirm, fmtTime, miniBtn } = A;
 
   function syncSettingsToForm() {
-    A.renderLayoutHint();   // 布局项在聊天模式下要有「此模式没有画面区」的灰字说明
+    A.renderLayoutHint();   // 布局项在对话模式下要有「此模式没有画面区」的灰字说明
     // 可选本地服务：这里只同步「怎么连它」（端口 + token）；额度 / 白名单等安全项由侧车 config.json 提供
     const sc = S.settings.sidecar || {};
     if ($('#s-sidecar-port')) $('#s-sidecar-port').value = sc.port || Sidecar.DEFAULT_PORT;
@@ -85,7 +85,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     const sui = S.settings.ui || Store.defaultSettings().ui;
     if ($('#s-ui-layout')) $('#s-ui-layout').value = sui.layout === 'immersive' ? 'auto' : sui.layout;
     if ($('#s-ui-choices')) $('#s-ui-choices').value = sui.choices === 'always' ? 'always' : 'tray';
-    // 外观：字号 / 宽度 / 密度默认（聊天；本对话可覆盖）
+    // 外观：字号 / 宽度 / 密度默认（对话；本对话可覆盖）
     if ($('#s-ui-font')) $('#s-ui-font').value = ['sm', 'md', 'lg'].indexOf(sui.fontScale) >= 0 ? sui.fontScale : 'md';
     if ($('#s-ui-width')) $('#s-ui-width').value = ['narrow', 'standard', 'wide'].indexOf(sui.width) >= 0 ? sui.width : 'standard';
     if ($('#s-ui-density')) $('#s-ui-density').value = ['compact', 'standard'].indexOf(sui.density) >= 0 ? sui.density : 'standard';
@@ -429,7 +429,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     syncDirty();   // 回填后再对账一次（回填只在未判变时发生，这里兜住保存后的时序）
   }
 
-  // 角色卡区块（聊天设置）：添加 / 编辑 / 移除。卡常驻系统提示词，开场白在加卡时进日志。
+  // 角色卡区块（对话设置）：添加 / 编辑 / 移除。卡常驻系统提示词，开场白在加卡时进日志。
   // 移除要二次确认；移除只摘卡，历史消息保留。剧情模式不显示这个区块（卡留在存档里只是停用）。
   function renderCardPanel() {
     const block = $('#rc-block');

@@ -8,7 +8,7 @@
  *   backup-plain.irbackup.json      「一键导出全部备份」（不带原图 / 不带 API Key）——真实 UI 导出
  *   backup-with-src.zip             「一键导出全部备份（带原图）」——真实 UI 导出
  *   story-choice-full.irstory.json  单故事完整档案（剧情 + 分支 + 图 + 视频 + 存档点，带原图）
- *   story-chat-card-full.irstory.json  单故事完整档案（聊天 + 角色卡 + 用户画像）
+ *   story-chat-card-full.irstory.json  单故事完整档案（对话 + 角色卡 + 用户画像）
  *
  * 旧值 rp（原「扮演」）已并入 chat，新导出一律写 'chat'；旧 rp 形状的迁移用例由
  * eval/schema-test.js 构造（历史夹具存档已清理，不再保留旧版留档文件）。
@@ -315,7 +315,7 @@ async function buildFixture() {
     log('  API Key 校验：带 Key 导出含 Key、默认导出已剥净 ✓');
 
     const storyChoiceId = seedResult.stories[0].id;   // 雨夜便利店
-    const storyCardId = seedResult.stories[1].id;     // 聊天 + 角色卡的故事
+    const storyCardId = seedResult.stories[1].id;     // 对话 + 角色卡的故事
     const storyChoice = await exportStoryPack(page, storyChoiceId, { withSrc: true });
     const storyCard = await exportStoryPack(page, storyCardId, { withSrc: false });
 
@@ -583,7 +583,7 @@ async function seedInPage(page) {
 
       Store.saveStory(stA);
 
-      /* ---------- 故事 B：聊天 + 角色卡 + 故事内画像（有没有卡只看 characterCard，不看模式名） ---------- */
+      /* ---------- 故事 B：对话 + 角色卡 + 故事内画像（有没有卡只看 characterCard，不看模式名） ---------- */
       const stB = Store.newStory({ title: '凌霜的航线夜谈', premise: '与星舰领航员凌霜的角色对话。', mode: 'chat' });
       stB.titleAuto = true;
       stB.characterCard = {
@@ -602,7 +602,7 @@ async function seedInPage(page) {
       playTurn(stB, { actionType: 'player', kind: 'say', text: '「这圈虚线，被人擦过。」', reply: { narration: '「眼力不错。」她终于转过头来，「那是三年前，我亲手擦的。」', choices: [], scene_change: true, scene_summary: '凌霜回头，舷窗外星云缓慢旋转' } }, false);
       Store.saveStory(stB);
 
-      /* ---------- 故事 C：聊天（纯文本对话，无卡无图） ---------- */
+      /* ---------- 故事 C：对话（纯文本对话，无卡无图） ---------- */
       const stC = Store.newStory({ title: '新对话', premise: '日常助手对话。', mode: 'chat' });
       playTurn(stC, { actionType: 'player', kind: 'do', text: '帮我记一下：周五下午三点和印刷厂开对接会', reply: { narration: '记下了：周五 15:00，与印刷厂开对接会。要不要我提前一天提醒你？', choices: [], scene_change: false, scene_summary: '' } }, false);
       playTurn(stC, { actionType: 'player', kind: 'do', text: '要，顺便把上次的样张文件找出来', reply: { narration: '好，周四 15:00 提醒你。样张文件在「印刷/样张」目录里，最近一次修改是上周二。', choices: [], scene_change: false, scene_summary: '' } }, false);

@@ -476,7 +476,7 @@ import { A, saveAll, toast } from './core.js';
 
   // 命中节点在当前路径且在可见窗口内 → 滚动 + 短暂高亮（已做）；
   // 否则（仅在剧情模式）打开分支页、选中该节点（不自动 switchTo，由用户决定怎么继续）；
-  // 聊天没有分支入口 → 只提示结果在别的版本里，不跳转
+  // 对话没有分支入口 → 只提示结果在别的版本里，不跳转
   function scrollToHit(nid) {
     setTimeout(() => {
       const sel = '#chat-scroll [data-nid="' + escAttr(nid) + '"]';
@@ -491,7 +491,7 @@ import { A, saveAll, toast } from './core.js';
       } else {
         toast('该结果在其他版本里');
       }
-    }, 80);   // 等 enterGame 把聊天区渲染出来
+    }, 80);   // 等 enterGame 把对话区渲染出来
   }
 
   /* ================= 键盘 ================= */

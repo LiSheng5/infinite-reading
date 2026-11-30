@@ -289,15 +289,15 @@ import { APP_VERSION } from './version.ts';
       // 语音输入（可选）：填了地址 + 模型名才走接口转写（OpenAI 兼容 /audio/transcriptions），
       // 留空 = 用浏览器自带识别（Chrome / Edge）。密钥与对话模型分开填：识别服务常常是另一家。
       voice: { baseUrl: '', apiKey: '', model: '' },
-      // 用户画像开关默认全关，按模式单独开（'choice' / 'chat'；原「扮演」'rp' 已并入聊天）
+      // 用户画像开关默认全关，按模式单独开（'choice' / 'chat'；原「扮演」'rp' 已并入对话）
       userProfile: { enabled: { choice: false, chat: false }, scope: 'global' },
       // 界面布局：auto = 宽 ≥ 900px 双栏，否则堆叠；immersive 只能由用户进入
       ui: {
         layout: 'auto',          // auto | split | stack | immersive
         splitRatio: 0.5,         // 双栏比例（每栏最小约 28%）
-        imageCollapsed: false,   // 舞台收起（聊天占满）
+        imageCollapsed: false,   // 舞台收起（对话占满）
         choices: 'tray',         // 选项显示：tray（默认收起）| always（内联）
-        // 聊天的字号 / 宽度 / 密度默认（本对话可覆盖；令牌驱动）
+        // 对话的字号 / 宽度 / 密度默认（本对话可覆盖；令牌驱动）
         fontScale: 'md',         // sm | md | lg
         width: 'standard',       // narrow | standard | wide
         density: 'standard',     // compact | standard
@@ -571,7 +571,7 @@ import { APP_VERSION } from './version.ts';
 
   /* ---------------- story：新建与归一 ---------------- */
 
-  /* 故事模式归一（唯一口径）：原「扮演」'rp' 已并入「聊天」'chat'。
+  /* 故事模式归一（唯一口径）：原「扮演」'rp' 已并入「对话」'chat'。
    * 只在读取 / 导入时归一（懒迁移），不批量改写存档；characterCard 等其余字段原样保留。
    * 缺省值仍由 newStory / 索引兜底为 'choice'，这里只处理退役的模式名。 */
   function normalizeMode(mode) {
@@ -582,7 +582,7 @@ import { APP_VERSION } from './version.ts';
     opts = opts || {};
     const now = Date.now();
     const mode = normalizeMode(opts.mode || 'choice');   // choice | chat（旧 'rp' 归一为 'chat'）
-    // 新建的聊天对话自动起标题（titleAuto），剧情新故事标题来自设定
+    // 新建的对话自动起标题（titleAuto），剧情新故事标题来自设定
     const titleAuto = ('titleAuto' in opts)
       ? !!opts.titleAuto
       : (mode === 'chat');
@@ -597,7 +597,7 @@ import { APP_VERSION } from './version.ts';
       createdAt: opts.createdAt || now,
       updatedAt: opts.updatedAt || now,
 
-      log: [],                                 // 聊天记录主体（append-only）
+      log: [],                                 // 对话记录主体（append-only）
       world: Object.assign(defaultWorld(), opts.world || {}),
       styleCard: opts.styleCard || null,       // 未锚定 = null
       rollingStyle: Object.assign(defaultRollingStyle(), opts.rollingStyle || {}),

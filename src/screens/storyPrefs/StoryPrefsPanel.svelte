@@ -50,7 +50,7 @@
         <label>当前故事模式
           <select id="s-story-mode">
             <option value="choice">剧情（结尾给选项）</option>
-            <option value="chat">聊天（助手，可选角色卡）</option>
+            <option value="chat">对话（助手，可选角色卡）</option>
           </select>
         </label>
         <p class="set-sub">切换只改提示词与渲染，不影响记忆 / 重试 / 作画；记忆数据不随切换清空。</p>

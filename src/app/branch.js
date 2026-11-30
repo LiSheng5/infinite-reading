@@ -13,7 +13,7 @@
  *
  * 动效：边按深度描边生长 + 节点弹簧弹出 + 流光（只挂 pathEdgeD 一条）
  *              + head 呼吸 / 选中脉冲；系统「减少动态效果」时 JS 跳过这些特效。
- *   新出现的节点（从聊天页返回后）单独「长出来」——seen 集合只存视图态，不进存档。
+ *   新出现的节点（从对话页返回后）单独「长出来」——seen 集合只存视图态，不进存档。
  */
 import { TreeLayout } from '../core/treeLayout.ts';
 import { Tree } from '../core/tree.ts';
@@ -632,7 +632,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       return;
     }
     if (!Tree.switchTo(S.story, node.id)) return;
-    // 先刷内容再关页。反过来的话，关闭过渡的新快照拍到的还是旧 head 的聊天流，
+    // 先刷内容再关页。反过来的话，关闭过渡的新快照拍到的还是旧 head 的对话流，
     // 快照会盖着旧内容跑 220ms，结算后才换成新内容（「最终内容不闪回旧分支」的同款坑）。
     afterSwitch();
     closeBranch();

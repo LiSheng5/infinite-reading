@@ -1,5 +1,5 @@
 <script>
- /* ReadScreen.svelte —— 阅读页五区（聊天区 / 输入区 / 选项托盘 / 舞台 / 缩略图条）
+ /* ReadScreen.svelte —— 阅读页五区（对话区 / 输入区 / 选项托盘 / 舞台 / 缩略图条）
    * DOM 沿用 #game-layout 子树的 id / class；消息流改为按条目 key 增量更新，不再整条重建。
    *
    * 分工（与书架相同的架构约定）：
@@ -237,7 +237,7 @@
           {/if}
         </div>
       {/if}
-      <!-- 本地服务功能入口：只在「聊天」布局出现；未启动时灰显并说明（renderFeatureBar 按 id 收口） -->
+      <!-- 本地服务功能入口：只在「对话」布局出现；未启动时灰显并说明（renderFeatureBar 按 id 收口） -->
       <div class="menu-wrap">
         <button id="btn-more-actions" class="tool-btn hidden" type="button" title="更多功能"
                 aria-label="更多功能" aria-haspopup="menu" aria-expanded="false"><Icon name="more" /></button>
@@ -278,7 +278,7 @@
                 aria-label="语音输入" aria-pressed="false">
           <Icon name="mic" class="ic-mic" /><Icon name="stop" class="ic-stop" />
         </button>
-        <!-- 做 / 说 / 导演：聊天模式整组隐藏（syncKindSwitch 按故事模式切 .hidden） -->
+        <!-- 做 / 说 / 导演：对话模式整组隐藏（syncKindSwitch 按故事模式切 .hidden） -->
         <div id="kind-switch" class="seg seg-compact" role="group" aria-label="输入类型">
           <button class="seg-btn active" data-kind="do" type="button" title="做：你的行动">做</button>
           <button class="seg-btn" data-kind="say" type="button" title="说：你说的话">说</button>

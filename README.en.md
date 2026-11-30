@@ -17,7 +17,7 @@ An AI visual novel that never ends: you improvise the story with an LLM, and an 
 
 - 🎭 **Improvise freely** — type anything, or pick one of the choices the AI offers.
 - 🎨 **A painter that draws live (🧪 experimental)** — the English prompt is visible and editable, and you can talk to the painter to revise the image.
-- 🧭 **Two modes** — Story (choices) and Chat. Chat is a tool-using assistant (draw, remember, schedule, draft email, buy — the last two only ever become proposals you confirm, and are off by default). Want to play a character? Add a card (SillyTavern V2/V3 import, relationship memory, user profile) — the card is optional; without one it is a plain assistant.
+- 🧭 **Two modes** — Story (choices) and Dialogue. Dialogue is a tool-using assistant (draw, remember, schedule, draft email, buy — the last two only ever become proposals you confirm, and are off by default). Want to play a character? Add a card (SillyTavern V2/V3 import, relationship memory, user profile) — the card is optional; without one it is a plain assistant.
 - 🧠 **It remembers** — an explicit "world state card" plus on-demand recall and auto-compression at 70% of the context window, so long sessions don't forget.
 - 📚 **Made to last** — story shelf, save points, `.irstory.json` import/export, and import of raw story text.
 - 🔌 **Any model** — chat and image models are configured separately; any OpenAI-compatible endpoint works (cloud or local, set your own Base URL).
@@ -28,8 +28,8 @@ An AI visual novel that never ends: you improvise the story with an LLM, and an 
 
 **🚧 Two areas are being reworked and are frozen for now**:
 
-- **Image / video generation** — the **"Image & style"** group in the settings sidebar is locked ("testing" chip, hover says "under test, coming later", clicking does nothing); the stage 🎨 / 🖌 / 🎬 and the header's "draw this scene / generate video" entries are disabled; the chat image tool is no longer injected. **ComfyUI local generation** and the **`tools/video-proxy.mjs`** local relay belong to the same chain and are equally inactive.
-- **Local sidecar trio (email / proactive scheduling / delegated purchase)** — the **"Tools & services"** group in the settings sidebar is locked the same way (the unrelated "generation process" block is caught too); the three matching chat tools are no longer injected and the three entries in the `＋` menu are disabled.
+- **Image / video generation** — the **"Image & style"** group in the settings sidebar is locked ("testing" chip, hover says "under test, coming later", clicking does nothing); the stage 🎨 / 🖌 / 🎬 and the header's "draw this scene / generate video" entries are disabled; the dialogue image tool is no longer injected. **ComfyUI local generation** and the **`tools/video-proxy.mjs`** local relay belong to the same chain and are equally inactive.
+- **Local sidecar trio (email / proactive scheduling / delegated purchase)** — the **"Tools & services"** group in the settings sidebar is locked the same way (the unrelated "generation process" block is caught too); the three matching dialogue tools are no longer injected and the three entries in the `＋` menu are disabled.
 
 Configuration (the settings groups) and execution (stage / header / `＋` menu / tool injection) are guarded separately: **a locked group only means you cannot configure it — whether an entry still works is a second check.** The switches live in `src/core/featureFlags.ts` (`IMAGE_VIDEO_DISABLED` / `SIDECAR_DISABLED`) — flip them back to `false` and both the lock and the entries come back. The notes above are the spec for the rewrite, not a description of what works today.
 
@@ -57,11 +57,11 @@ cd infinite-reading
 2. **The connect wizard** (opens by itself on first launch; reopen it any time with **向导重新配置** next to the chat-model section in settings) walks four steps: **pick how to connect** (vendor preset — which only pre-fills the Base URL — your own URL, or aggregate mode) → **enter the API key** (stored in your browser only; requests go straight from the browser to the provider you picked, with no relay in between; local runtimes such as Ollama / LM Studio / vLLM skip this step) → **pick a model** (the list is fetched with `GET /models` and shown as a dropdown; if that fails just type the name — nothing is blocked) → **test the connection**. Every step also offers "skip and fill the full form instead" — the full settings form (including image / video / helper models) stays the advanced entry point. **Presets carry Base URLs only, never model names**: a model name comes from `GET /models` or from you, because vendors change them all the time and no built-in list can keep up.
    - **Aggregate mode (optional)** routes through an existing third-party aggregator (OpenRouter / SiliconFlow) — it is not a gateway you host: **your chat text and API key first pass through that aggregator's servers before being forwarded to the model vendor (browser → third party → vendor)**, so use it only if you accept that. While it is on, the chat-model section shows a persistent amber badge saying "conversations relayed via {operator}", with a one-click "switch back to direct".
    - Every **model** field in settings (story chat / model library / painter / scribe / drafter / image / video) auto-fills its `/models` list for the matching base URL; typing a name by hand always works.
-3. **Click one of the two mode cards to start** — Story (uses the premise box) or Chat (a tool-using assistant: draw, remember, schedule, draft email, buy — the last two need your confirmation) — there is no separate "Start" button; the premise box is always on screen and is only used by Story mode. A new chat opens empty; its intro page offers an optional "add character card" entry.
+3. **Click one of the two mode cards to start** — Story (uses the premise box) or Dialogue (a tool-using assistant: draw, remember, schedule, draft email, buy — the last two need your confirmation) — there is no separate "Start" button; the premise box is always on screen and is only used by Story mode. A new dialogue opens empty; its intro page offers an optional "add character card" entry.
    - **📄 Import text**: hand over existing text (a setting document, a novel fragment, a chat log) and let the AI turn it into a starting premise.
    - **☰ My shelf** lists your stories (continue / rename / delete / export / pin); **↶ Continue last** jumps straight back in; the shelf's **＋ New** button also lets you pick a mode.
-   - **Story mode is split-screen**: text on the left (narration is plain body copy; your own turns are quiet side-lines tagged 做 / 说 / 导演), the stage on the right (current image + thumbnails). **Chat is a pure chat layout** (no stage — images sit inline in the chat stream, click for a lightbox). The top-left `←` returns home; next to it, **Shelf** opens a **left conversation drawer** (search / pin / group by today · yesterday, switch stories without leaving the scene — the full shelf is one click away at its foot), then the mode chip; save points, new story, draw this scene and model settings live under the top-right `⋯`.
-   - Above the input, **💡 灵感** keeps this turn's choices folded away (Story mode only) — open it for a row of options, or ignore it and type anything. The 做 / 说 / 导演 switch appears in Story mode only (chat has no such switch, with or without a card) and tells the model how to read your line; it is remembered per story.
+   - **Story mode is split-screen**: text on the left (narration is plain body copy; your own turns are quiet side-lines tagged 做 / 说 / 导演), the stage on the right (current image + thumbnails). **Dialogue is a pure conversation layout** (no stage — images sit inline in the dialogue stream, click for a lightbox). The top-left `←` returns home; next to it, **Shelf** opens a **left conversation drawer** (search / pin / group by today · yesterday, switch stories without leaving the scene — the full shelf is one click away at its foot), then the mode chip; save points, new story, draw this scene and model settings live under the top-right `⋯`.
+   - Above the input, **💡 灵感** keeps this turn's choices folded away (Story mode only) — open it for a row of options, or ignore it and type anything. The 做 / 说 / 导演 switch appears in Story mode only (dialogue has no such switch, with or without a card) and tells the model how to read your line; it is remembered per story.
 
 > ⚠️ `file://` and `http://localhost` are two independent data stores — pick one and stick to it.
 > Direct API calls from the browser may be blocked by CORS (especially under `file://`); if that happens, use a local static server.
@@ -70,17 +70,17 @@ cd infinite-reading
 
 ## Drawing (on demand only)
 
-> 🚧 **Status: under rework, the whole chain is frozen.** Image and video generation (three image adapters plus MiniMax video) is being rewritten: both settings sections say "🧪 experimental" and every field is greyed out; the stage and header entries for drawing / video are disabled; the chat `request_image` tool is not injected (its chip reads "image/video under rework"). The switch is `src/core/featureFlags.ts` — flip it back to `false` to restore.
+> 🚧 **Status: under rework, the whole chain is frozen.** Image and video generation (three image adapters plus MiniMax video) is being rewritten: both settings sections say "🧪 experimental" and every field is greyed out; the stage and header entries for drawing / video are disabled; the dialogue `request_image` tool is not injected (its chip reads "image/video under rework"). The switch is `src/core/featureFlags.ts` — flip it back to `false` to restore.
 
 **Story mode no longer generates images automatically** (since v0.11.0 — not even at the opening): when you want a picture, click **🎨** on the stage (or **⋯ → Draw this scene**). The painter reads the last few turns, decides what to draw, and writes the image back to the current scene; clicking again for the same scene does not queue duplicates. The painter workbench ("redraw" / "force redraw by style card") works as before.
 
-In Chat, images still come from the model calling the image tool itself (it writes the prompt), or from the same manual button. The image tool is off by default (marked "testing"); turn it on under story settings → tools.
+In Dialogue mode, images still come from the model calling the image tool itself (it writes the prompt), or from the same manual button. The image tool is off by default (marked "testing"); turn it on under story settings → tools.
 
 ## Optional: local sidecar service (email / proactive scheduling / delegated purchase)
 
-> 🚧 **Currently frozen (under rework)**: the "Tools & services" group in the settings sidebar is locked ("testing" chip, cannot be opened), and the three chat entries (draft email / proactive scheduling / delegated purchase) are disabled. Keep this section as the spec for the rewrite and re-enable it once the work lands.
+> 🚧 **Currently frozen (under rework)**: the "Tools & services" group in the settings sidebar is locked ("testing" chip, cannot be opened), and the three dialogue entries (draft email / proactive scheduling / delegated purchase) are disabled. Keep this section as the spec for the rewrite and re-enable it once the work lands.
 
-> 🧪 **Status: experimental (testing).** These three capabilities are still being validated; interfaces, config keys and behavior may change without notice, and backward compatibility is not guaranteed. **Feel free to skip this whole section**: `sidecar/` is a self-contained directory — if you don't start it and don't flip the switches, it never enters the main flow. The same goes for the four chat tools marked "testing" (image / schedule / email / purchase): they are all off by default and only affect that conversation.
+> 🧪 **Status: experimental (testing).** These three capabilities are still being validated; interfaces, config keys and behavior may change without notice, and backward compatibility is not guaranteed. **Feel free to skip this whole section**: `sidecar/` is a self-contained directory — if you don't start it and don't flip the switches, it never enters the main flow. The same goes for the four dialogue tools marked "testing" (image / schedule / email / purchase): they are all off by default and only affect that conversation.
 
 > ⚠️ **Risk notice: AI makes mistakes. Set sensible limits.** All three capabilities ship **off by default**, with **0** limits and an **empty** allowlist — nothing goes through until you turn it on.
 
@@ -94,9 +94,9 @@ node sidecar/server.mjs            # prints a token on first start
 
 | Capability | What it does | Modes |
 |---|---|---|
-| Email | Draft / send email on your behalf; model-initiated mail stops at a **proposal card** (raw parameters visible) until you click "Confirm"; the **recipient allowlist is enforced server-side** (non-listed addresses only become drafts you must confirm); daily cap defaults to 0; every send / draft / rejection is audited | Chat |
-| Proactive scheduling | Let the AI reach out on time (one-shot / fixed interval / cron with timezone); triggers survive restarts; **quiet hours and the daily cap live in the sidecar and cannot be changed by the model**; the model can only *propose* a trigger — you confirm it; one-click pause | Chat |
-| Delegated purchase | The AI **never sees payment credentials**; it can only submit a purchase intent (again stopping at a **proposal card**), and the sidecar enforces policy in code (per-transaction / daily / monthly caps, merchant & category lists, cooldown, per-agent budgets). Above the threshold you get a confirmation dialog; the ledger is exportable as a receipt. This release only ships "mock" and "order only, you pay manually in your own payment app" | Chat |
+| Email | Draft / send email on your behalf; model-initiated mail stops at a **proposal card** (raw parameters visible) until you click "Confirm"; the **recipient allowlist is enforced server-side** (non-listed addresses only become drafts you must confirm); daily cap defaults to 0; every send / draft / rejection is audited | Dialogue |
+| Proactive scheduling | Let the AI reach out on time (one-shot / fixed interval / cron with timezone); triggers survive restarts; **quiet hours and the daily cap live in the sidecar and cannot be changed by the model**; the model can only *propose* a trigger — you confirm it; one-click pause | Dialogue |
+| Delegated purchase | The AI **never sees payment credentials**; it can only submit a purchase intent (again stopping at a **proposal card**), and the sidecar enforces policy in code (per-transaction / daily / monthly caps, merchant & category lists, cooldown, per-agent budgets). Above the threshold you get a confirmation dialog; the ledger is exportable as a receipt. This release only ships "mock" and "order only, you pay manually in your own payment app" | Dialogue |
 
 Safety boundaries (see the "Security" section of `CONTRIBUTING.md` for details): the service binds **`127.0.0.1` only**, requires a local token, and refuses a second instance; the single source of truth for limits / allowlists / quiet hours / token is `sidecar/data/config.json`; the payment policy is there to **prevent mistakes and stay auditable, not to defend against you**; it **never automates or bypasses any payment app and never stores payment passwords**.
 
@@ -128,7 +128,7 @@ Everything lives in the **current browser** (main store: IndexedDB, sized by the
 
 | Capability | Opened locally (`启动.bat` / `serve.py` / single file / Docker) | Static hosting (GitHub Pages / Cloudflare Pages) |
 |---|---|---|
-| Story / chat / shelf / saves / backup | ✅ | ✅ |
+| Story / dialogue / shelf / saves / backup | ✅ | ✅ |
 | Image / video 🧪 (under rework) | Settings group locked; stage / header entries disabled; no output | Same on both (the freeze is independent of hosting) |
 | Sidecar trio: email / proactive scheduling / delegated purchase 🧪 (under rework) | Settings group locked; `＋` menu entries disabled; tools not injected | Same on both (the freeze is independent of hosting) |
 | CORS relay `tools/video-proxy.mjs` 🧪 (under rework) | Frozen along with image / video generation | Same on both |
@@ -145,7 +145,7 @@ Everything lives in the **current browser** (main store: IndexedDB, sized by the
 player action ─► AI1 (story chat) ─► JSON: narration / choices / scene_change / world
                    │
                    │   image entry points: user clicks 🎨 (the only one in Story mode) /
-                   │   Chat may call request_image with its own prompt
+                   │   Dialogue mode may call request_image with its own prompt
                    ▼
             painter sub-agent ─► JSON: prompt_en / subject / alt (manual 🎨; direct calls skip it)
                    ▼

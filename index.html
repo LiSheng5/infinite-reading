@@ -77,7 +77,7 @@
     <!-- 提示 / 完成 -->
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.2L3 19.4h18z"/><path d="M12 10v4.4M12 17.2h.01"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.5L19 7.6"/></symbol>
-    <!-- 模式图标：剧情 = 书；聊天 = 对话框 -->
+    <!-- 模式图标：剧情 = 书；对话 = 对话框 -->
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M3.8 5.6c2.7-1 5.6-.8 8.2.8 2.6-1.6 5.5-1.8 8.2-.8v12.8c-2.7-1-5.6-.8-8.2.8-2.6-1.6-5.5-1.8-8.2-.8z"/><path d="M12 6.4v12.8"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5.2 4.8h13.6a1.7 1.7 0 011.7 1.7v8.2a1.7 1.7 0 01-1.7 1.7h-6.4l-4.6 3.5v-3.5H5.2a1.7 1.7 0 01-1.7-1.7V6.5a1.7 1.7 0 011.7-1.7z"/><path d="M8 10h8M8 13h4.6"/></symbol>
     <!-- AI 主动：四角星 -->
@@ -98,7 +98,7 @@
   <!-- ========== 开始页（应用入口） ==========
        顶部是只留符号的双纽线主视觉（src/screens/home/InfinityStage.svelte / GridStage.svelte 之一，
        挂载时随机）：canvas 逐字粒子；没有 JS 时 index.html 的兜底仍是同一份 ASCII 字符画的静态深蓝版本，构建期注入；
-       两张模式卡即两个开局入口（剧情 / 聊天）；其余入口收成底部一排文字链接。 -->
+       两张模式卡即两个开局入口（剧情 / 对话）；其余入口收成底部一排文字链接。 -->
   <section id="screen-start" class="screen">
     <!-- 正式内容由 src/screens/home 挂载（挂载时 replaceChildren 清掉兜底）。
          以下是无 JS 兜底：字符画不在这里维护——唯一真源是 src/screens/home/art.js，
@@ -113,7 +113,7 @@
   </section>
 
   <!-- ========== 阅读界面：左文右图，各管各的
-       布局只由 #screen-game 的 data-layout 决定：split | stack | immersive | chat（聊天模式固定）。
+       布局只由 #screen-game 的 data-layout 决定：split | stack | immersive | chat（对话模式固定）。
        输入区只有一个（沉浸态也不另起一套输入）。 ========== -->
   <section id="screen-game" class="screen hidden" data-layout="split">
     <header class="hud">
@@ -222,7 +222,7 @@
   <div id="modal-payment" class="modal hidden">
   </div>
 
-<!-- 图片灯箱（聊天布局的内联图点开看大图）：固定遮罩，点遮罩 / Esc 关闭 -->
+<!-- 图片灯箱（对话布局的内联图点开看大图）：固定遮罩，点遮罩 / Esc 关闭 -->
 <div id="lightbox" class="lightbox hidden" role="dialog" aria-label="查看大图">
   <img id="lightbox-img" alt="">
   <p id="lightbox-alt" class="lightbox-alt"></p>

@@ -49,7 +49,7 @@ const VIEWPORTS = [
 /* ================= 截图清单（序号 = 下标 + 1，两个宽度共用） ================= */
 const PLAN = [
   // —— empty：无存档 ——
-  { key: 'start', state: 'empty', screen: 'start', expect: '#screen-start:not(.hidden)', note: '首页（无「继续上次」）：ASCII 无限符号 + 两张模式卡（剧情 / 聊天）+ 底部文字入口' },
+  { key: 'start', state: 'empty', screen: 'start', expect: '#screen-start:not(.hidden)', note: '首页（无「继续上次」）：ASCII 无限符号 + 两张模式卡（剧情 / 对话）+ 底部文字入口' },
   { key: 'shelf', state: 'empty', screen: 'shelf', expect: '#screen-shelf:not(.hidden)', note: '书架空态' },
   { key: 'settings-nav', state: 'empty', screen: 'settings-nav', widths: [390], expect: '#set-nav', note: '设置弹窗 · 分组列表（仅窄屏 ≤720px 是「列表→下钻」态）' },
   { key: 'settings-models', state: 'empty', screen: 'settings-models', expect: '#modal-settings:not(.hidden)', note: '设置 · 模型（剧情对话模型 / 模型库）' },
@@ -61,14 +61,14 @@ const PLAN = [
  // 序号 10 的最终处置：原「设置 · 当前故事」随「当前故事」组迁出全局设置而退役，
   // 空位原地复用为「本对话设置 · 世界状态卡二级视图」（PLAN 序号 = 文件名前缀，不重排）。
   { key: 'story-world-edit', state: 'seeded', screen: 'story-world-edit', expect: '#prefs-world', note: '本对话设置 · 世界状态卡二级视图（面板内下钻：人物行卡 + sticky 保存栏）' },
-  { key: 'modal-new', state: 'empty', screen: 'modal-new', expect: '#modal-new:not(.hidden)', note: '新故事弹窗（两张模式卡：剧情 / 聊天）' },
+  { key: 'modal-new', state: 'empty', screen: 'modal-new', expect: '#modal-new:not(.hidden)', note: '新故事弹窗（两张模式卡：剧情 / 对话）' },
   { key: 'modal-wizard', state: 'empty', screen: 'modal-wizard', expect: '#modal-wizard:not(.hidden)', note: '开局设定向导（剧情模式）' },
   { key: 'modal-import-text', state: 'empty', screen: 'modal-import-text', expect: '#modal-import-text:not(.hidden)', note: '粘贴剧情文本导入弹窗' },
   { key: 'modal-confirm', state: 'empty', screen: 'modal-confirm', expect: '#modal-confirm:not(.hidden)', note: '确认弹窗（设置→数据→清空本地存档与设置 触发，无输入框）' },
   // —— seeded：页面内播种一局之后 ——
   { key: 'start', state: 'seeded', screen: 'start', expect: '#btn-continue:not(.hidden)', note: '首页（有「继续上次」，带最近故事名）' },
   { key: 'shelf', state: 'seeded', screen: 'shelf', expect: '#screen-shelf:not(.hidden)', note: '书架（有故事卡片）' },
-  { key: 'game', state: 'seeded', screen: 'game', expect: '#screen-game:not(.hidden)', note: '阅读页：聊天记录 / 舞台占位图 / 缩略图条 / 选项托盘展开；鼠标悬停舞台以完整显示舞台按钮' },
+  { key: 'game', state: 'seeded', screen: 'game', expect: '#screen-game:not(.hidden)', note: '阅读页：对话记录 / 舞台占位图 / 缩略图条 / 选项托盘展开；鼠标悬停舞台以完整显示舞台按钮' },
   { key: 'hud-more', state: 'seeded', screen: 'hud-more', expect: '#hud-more-menu:not(.hidden)', note: '阅读页顶栏「⋯」更多菜单（存档点 / 分支 / 作画 / 本对话设置 / 全局设置）' },
   { key: 'branch', state: 'seeded', screen: 'branch', expect: '#branch-page:not(.hidden)', note: '分支页：SVG 分支树（含一次分叉）+ 右侧节点详情面板' },
   { key: 'painter', state: 'seeded', screen: 'painter', expect: '#modal-painter:not(.hidden)', note: '画师工作台（看 / 改这张图的提示词）' },
@@ -78,10 +78,10 @@ const PLAN = [
   { key: 'modal-confirm', state: 'seeded', screen: 'modal-confirm', expect: '#modal-confirm:not(.hidden)', note: '确认弹窗（打一个存档点，带名字输入框）' },
   { key: 'toast', state: 'seeded', screen: 'toast', expect: '#toast:not(.hidden)', note: '提示条（打完存档点的「已打存档点」）' },
   { key: 'modal-export', state: 'seeded', screen: 'modal-export', expect: '#modal-export:not(.hidden)', note: '导出弹窗（书架行「⋯」→ 导出）' },
-  { key: 'modal-email', state: 'seeded', screen: 'modal-email', expect: '#modal-email:not(.hidden)', note: '写邮件弹窗（入口仅聊天模式：先在「本对话设置→推进模式」切到聊天）' },
-  { key: 'modal-payment', state: 'seeded', screen: 'modal-payment', expect: '#modal-payment:not(.hidden)', note: '代下单弹窗（同上，聊天模式）' },
+  { key: 'modal-email', state: 'seeded', screen: 'modal-email', expect: '#modal-email:not(.hidden)', note: '写邮件弹窗（入口仅对话模式：先在「本对话设置→推进模式」切到对话）' },
+  { key: 'modal-payment', state: 'seeded', screen: 'modal-payment', expect: '#modal-payment:not(.hidden)', note: '代下单弹窗（同上，对话模式）' },
   { key: 'settings-schedule', state: 'seeded', screen: 'settings-schedule', expect: '#fs-schedule', note: '定时主动（「＋」→ 定时主动：设置·工具与服务，滚动到「定时主动」分区）' },
-  { key: 'lightbox', state: 'seeded', screen: 'lightbox', expect: '#lightbox:not(.hidden)', note: '图片灯箱（聊天模式内联图气泡点开的大图）' },
+  { key: 'lightbox', state: 'seeded', screen: 'lightbox', expect: '#lightbox:not(.hidden)', note: '图片灯箱（对话模式内联图气泡点开的大图）' },
  // —— 补拍：本对话设置面板的新交互 ——
   { key: 'story-savepoints', state: 'seeded', screen: 'story-savepoints', expect: '#sp-list', note: '本对话设置 · 存档点列表（n 个 + 摘要行）' },
   { key: 'story-world-empty', state: 'seeded', screen: 'story-world-empty', expect: '#prefs-world', note: '本对话设置 · 世界状态卡二级视图（新故事：空世界，表单全空）' },
@@ -91,7 +91,7 @@ const PLAN = [
 const KNOWN_GAPS = [
   { item: 'modal-painter / modal-export / modal-card / lightbox / toast', state: 'empty', reason: '依赖故事数据（要有存档、图片或角色卡），empty 上游入口直接拦掉' },
   { item: 'modal-anchor（画风锚定）', state: 'empty', reason: '试画 4 张候选要生图适配器；empty 是未配置的普通模式，点了只会报「没配模型」' },
-  { item: 'modal-email / modal-payment / 定时主动', state: 'empty', reason: '入口只在聊天模式出现，empty 无故事可切模式' },
+  { item: 'modal-email / modal-payment / 定时主动', state: 'empty', reason: '入口只在对话模式出现，empty 无故事可切模式' },
   { item: 'settings-nav（设置分组列表）', state: 'seeded', reason: '与 empty 的设置弹窗同构，全局设置只在 empty 逐分组截；seeded 只补「本对话设置」与「定时主动」' },
   { item: '10 号序（原 settings-story）', state: 'empty', reason: '「当前故事」组归本对话设置（全局设置只放全局项），empty 里无故事可截；PLAN 序号原地复用为 seeded 的世界卡二级视图（story-world-edit），序号不重排' },
 ];
@@ -207,7 +207,7 @@ async function main() {
     notes: [
       '页面一律以 ?ir-test=1 打开，经 src/main.js 的验收钩子（window.__IR_TEST__）播种 / 锁档位；不带该参数时产物没有这个对象。',
       '截图前隐藏瞬态 toast、鼠标移到 (2,2) 中性点（阅读页特意悬停舞台以完整显示舞台按钮），避免半悬停态。',
-      'modal-email / modal-payment / 定时主动的入口只在聊天(chat)模式出现：seeded 尾段用「本对话设置 → 推进模式」把播种故事切到聊天后再截，其余截图都保持剧情(choice)模式。',
+      'modal-email / modal-payment / 定时主动的入口只在对话(chat)模式出现：seeded 尾段用「本对话设置 → 推进模式」把播种故事切到对话后再截，其余截图都保持剧情(choice)模式。',
       '全部截图只截 viewport（fullPage:false）。',
     ],
     shots: [],
@@ -656,7 +656,7 @@ async function runSeeded(page, snap, vp, manifest) {
   }
   log('  seeded story ready, turn =', seeded.turn, 'nodes =', seeded.nodes);
 
-  // —— 阅读页（聊天 / 舞台 / 缩略图条 / 选项托盘；图与分叉都在播种时写好） ——
+  // —— 阅读页（对话 / 舞台 / 缩略图条 / 选项托盘；图与分叉都在播种时写好） ——
   await page.evaluate(() => { const b = document.getElementById('btn-inspiration'); if (b) b.click(); });
   await page.waitForSelector('#choice-tray:not(.hidden)', { timeout: 5000 }).catch(() => {});
   await sleep(400);
@@ -700,7 +700,7 @@ async function runSeeded(page, snap, vp, manifest) {
   }
 
  // —— 角色卡（本对话设置 · 故事数据 → 编辑角色卡；入口在面板里，不再走全局设置） ——
-  // 种子里是剧情故事（剧情不显示角色卡区块）：先切到聊天、临时塞一张卡，截完切回剧情。
+  // 种子里是剧情故事（剧情不显示角色卡区块）：先切到对话、临时塞一张卡，截完切回剧情。
   await openHudMenu(page);
   await page.click('#btn-story-prefs');
   await page.waitForSelector('#story-prefs:not(.hidden)', { timeout: 8000 });
@@ -802,12 +802,12 @@ async function runSeeded(page, snap, vp, manifest) {
   await page.waitForSelector('#screen-game:not(.hidden)');
   await sleep(600);
 
-  // —— 聊天模式才有的入口：写邮件 / 代下单 / 定时主动（本对话设置→推进模式 切到聊天） ——
+  // —— 对话模式才有的入口：写邮件 / 代下单 / 定时主动（本对话设置→推进模式 切到对话） ——
   await openHudMenu(page);
   await page.click('#btn-story-prefs');
   await page.waitForSelector('#story-prefs:not(.hidden)', { timeout: 8000 });
   await page.selectOption('#s-story-mode', 'chat').catch(e => {
-    manifest.skipped.push({ item: '切换推进模式到聊天', state: 'seeded', width: vp.width, reason: '#s-story-mode 选择失败：' + e.message });
+    manifest.skipped.push({ item: '切换推进模式到对话', state: 'seeded', width: vp.width, reason: '#s-story-mode 选择失败：' + e.message });
   });
   await sleep(600);
   await page.click('#prefs-close');
@@ -856,7 +856,7 @@ async function runSeeded(page, snap, vp, manifest) {
     await sleep(300);
   }
 
-  // —— 图片灯箱（聊天模式：内联图气泡） ——
+  // —— 图片灯箱（对话模式：内联图气泡） ——
   // 气泡图是异步补进来的（晚到的图 pushLate 后重绘），点不到就记 skipped，不让整轮中断
   const bubbleImg = page.locator('#chat-scroll .bubble-image-inline img:visible').first();
   let lightboxOpened = false;
@@ -877,7 +877,7 @@ async function runSeeded(page, snap, vp, manifest) {
       item: 'lightbox', state: 'seeded', width: vp.width,
       reason: (await bubbleImg.count())
         ? '有内联图气泡但点不开灯箱（可能还在补图重绘）'
-        : '聊天流里没有可点的内联图气泡（.bubble-image-inline img），灯箱入口没出现',
+        : '对话流里没有可点的内联图气泡（.bubble-image-inline img），灯箱入口没出现',
     });
   }
 

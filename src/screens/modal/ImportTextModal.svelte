@@ -34,7 +34,7 @@
       <Select id="it-model-mode" options={MODEL_OPTIONS} />
     </Field>
 
-    <Field label="粘贴任意剧情文本（设定文 / 小说片段 / 别人游戏的聊天记录）" for="it-text">
+    <Field label="粘贴任意剧情文本（设定文 / 小说片段 / 别人游戏的对话记录）" for="it-text">
       <Textarea id="it-text" rows={10} placeholder="把文本整段粘进来，点「开始整理」……" spellcheck="false" />
     </Field>
 

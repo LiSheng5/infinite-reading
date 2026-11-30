@@ -190,7 +190,7 @@ a:hover::after, a:focus-visible::after { opacity: 0.75; transform: scaleX(1); }
   margin-top: 8px;
 }
 
-/* 三个开局页共用的「一句话说明」（剧情向导 / 角色卡印在弹窗标题下，聊天印在空对话引导第一行）：
+/* 三个开局页共用的「一句话说明」（剧情向导 / 角色卡印在弹窗标题下，对话印在空对话引导第一行）：
    字号与字色直接吃 .hint，这里只统一留白——三处各写一遍外边距迟早会漂。 */
 .hint.entry-desc { margin: 0 0 14px; }
 

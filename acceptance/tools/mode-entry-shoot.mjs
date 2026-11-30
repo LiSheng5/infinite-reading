@@ -8,13 +8,13 @@
  * 用法：先 npm run build:single，再 node acceptance/tools/mode-entry-shoot.mjs
  *
  * 覆盖的验收点（两种宽度 390 / 1280 各跑一遍）：
- *   · 首页与「新故事」弹窗都只有两张模式卡：剧情 / 聊天（原「扮演」并入聊天）；
- *   · 聊天开局 → 空对话引导页（模式说明 + 能力芯片 + 「添加角色卡（可选）」），没有做 / 说 / 导演；
+ *   · 首页与「新故事」弹窗都只有两张模式卡：剧情 / 对话（原「扮演」并入对话）；
+ *   · 对话开局 → 空对话引导页（模式说明 + 能力芯片 + 「添加角色卡（可选）」），没有做 / 说 / 导演；
  *   · 「添加角色卡」先到「选卡」视图（导入 PNG / 自己写一张）；窄屏整屏 sheet、选卡视图无页脚；
  *   · 「自己写一张」→ 编辑视图（名字 + 开场白直给，其余折叠）；名字必填就地红字 + 聚焦；
  *   · 折叠区「有内容自动展开」：导入 / 编辑已有卡时自动打开，摘要行给已填提示；
  *   · 导入 PNG 成功 → 自动进编辑视图、内容正确、来源提示「已导入：<文件名>」；
- *   · 保存后卡挂到当前聊天（mode 仍是 chat、开场白进日志）；本对话设置里编辑已有卡直接进编辑视图，
+ *   · 保存后卡挂到当前对话（mode 仍是 chat、开场白进日志）；本对话设置里编辑已有卡直接进编辑视图，
  *     文案「保存角色卡」；
  *   · 窄屏键盘代理：视口压矮后底部主按钮仍在视口内且可点（真键盘无法在无头环境复现，用缩高代理）。
  *   · 两个开局页的文案与样式一致：标题「新故事 · 模式名」+ ≤18 字的一句话说明（同一张文案表）、
@@ -193,7 +193,7 @@ async function runWidth(browser, vp, manifest, png) {
   // 两个开局页共用的口径：标题 = 「新故事 · 模式名」，说明 ≤18 字（判断句读感一致）
   const ENTRY_TITLE = {
     choice: '新故事 · 剧情',
-    chat: '新故事 · 聊天',
+    chat: '新故事 · 对话',
   };
   const ENTRY_DESC = {
     choice: '先搭个舞台，故事从这里生长',
@@ -229,22 +229,22 @@ async function runWidth(browser, vp, manifest, png) {
     await openApp(page);
 
     /* —— 首页：只有两张模式卡 —— */
-    await check('首页两张模式卡：剧情 / 聊天（没有「扮演」）', async () => {
+    await check('首页两张模式卡：剧情 / 对话（没有「扮演」）', async () => {
       const modes = await page.locator('#start-modes .mode-card').evaluateAll(els => els.map(e => e.dataset.mode));
       return (modes.length === 2 && modes.join(',') === 'choice,chat') ? '' : '模式卡=' + modes.join(',');
     });
-    await snap('start-modes', { note: '首页：两张模式卡（剧情 / 聊天），原「扮演」已并入聊天' });
+    await snap('start-modes', { note: '首页：两张模式卡（剧情 / 对话），原「扮演」已并入对话' });
 
-    /* —— 聊天开局：空对话的引导页 —— */
+    /* —— 对话开局：空对话的引导页 —— */
     await page.click('#screen-start .mode-card[data-mode="chat"]');
     await page.waitForSelector('#screen-game:not(.hidden)', { timeout: 8000 });
     await page.waitForSelector('.agent-intro', { timeout: 8000 }).catch(() => {});
     await sleep(500);
-    await check('聊天开局进阅读页、出现「能做什么」引导', async () =>
+    await check('对话开局进阅读页、出现「能做什么」引导', async () =>
       (await page.locator('.agent-intro').count()) ? '' : '引导块没渲染');
-    await check('聊天引导首行是模式说明（≤18 字）', async () => descIs('.agent-intro .entry-desc', 'chat'));
-    await check('空聊天没有做 / 说 / 导演开关', async () => hidden('#kind-switch'));
-    await check('新建聊天默认无卡、不预置本对话开关', async () => {
+    await check('对话引导首行是模式说明（≤18 字）', async () => descIs('.agent-intro .entry-desc', 'chat'));
+    await check('空对话没有做 / 说 / 导演开关', async () => hidden('#kind-switch'));
+    await check('新建对话默认无卡、不预置本对话开关', async () => {
       const st = await page.evaluate(() => {
         const S = window.__IR_TEST__.App.state.story;
         return S ? { mode: S.mode, card: !!S.characterCard, tools: S.prefs && S.prefs.tools } : null;
@@ -256,7 +256,7 @@ async function runWidth(browser, vp, manifest, png) {
     });
     await check('引导页有「添加角色卡（可选）」入口', async () =>
       (await page.locator('.agent-card-entry button').count()) ? '' : '入口没渲染');
-    await snap('mode-chat-intro', { note: '聊天开局 · 空对话的「能做什么」引导（含「添加角色卡（可选）」）' });
+    await snap('mode-chat-intro', { note: '对话开局 · 空对话的「能做什么」引导（含「添加角色卡（可选）」）' });
 
     /* —— 添加角色卡 → 选卡视图 —— */
     await page.click('.agent-card-entry button');
@@ -274,14 +274,14 @@ async function runWidth(browser, vp, manifest, png) {
       const t = ((await text('#rc-view-pick .entry-desc')) || '').trim();
       return t === 'TA 是谁、怎么说话，由这张卡定。' ? '' : '说明=' + t;
     });
-    await snap('card-pick', { note: '聊天 · 添加角色卡 · 选卡视图（导入 PNG / 自己写一张）' });
+    await snap('card-pick', { note: '对话 · 添加角色卡 · 选卡视图（导入 PNG / 自己写一张）' });
 
     /* —— 自己写一张 → 编辑视图 —— */
     await page.click('#btn-rc-write');
     await sleep(350);
     await check('「自己写一张」进编辑视图', async () =>
       (await hidden('#rc-view-edit')) ? '编辑块没显示' : (await hidden('#rc-view-pick')) ? '' : '选卡块该隐藏');
-    await check('保存钮「添加角色卡」（给当前聊天加卡）', async () => {
+    await check('保存钮「添加角色卡」（给当前对话加卡）', async () => {
       const t = ((await text('#btn-rc-save')) || '').trim();
       return t === '添加角色卡' ? '' : '按钮文案=' + t;
     });
@@ -296,7 +296,7 @@ async function runWidth(browser, vp, manifest, png) {
     await check('折叠块措辞「更多设定（可选）」', async () => foldWording('#rc-more'));
     await check('主按钮「添加角色卡」在右下', async () =>
       primaryRightBottom('#modal-card', '#btn-rc-save'));
-    await snap('card-edit-new', { note: '聊天 · 角色卡编辑视图（自己写一张：名字 + 开场白直给）' });
+    await snap('card-edit-new', { note: '对话 · 角色卡编辑视图（自己写一张：名字 + 开场白直给）' });
 
     /* —— 必填就地提示 —— */
     await page.click('#btn-rc-save');
@@ -321,7 +321,7 @@ async function runWidth(browser, vp, manifest, png) {
       const t = (await text('#rc-more-sum')) || '';
       return t.indexOf('已填性格') >= 0 ? '' : '摘要=' + t;
     });
-    await snap('card-edit-filled', { note: '聊天 · 编辑视图（展开「更多设定（可选）」）' });
+    await snap('card-edit-filled', { note: '对话 · 编辑视图（展开「更多设定（可选）」）' });
 
     /* —— 返回选卡再「自己写一张」：自己敲的内容原样保留 —— */
     await page.click('#btn-rc-back');
@@ -335,10 +335,10 @@ async function runWidth(browser, vp, manifest, png) {
       return v === '周叙' ? '' : '名字=' + v;
     });
 
-    /* —— 保存：卡挂到当前聊天，开场白进日志（不新建故事） —— */
+    /* —— 保存：卡挂到当前对话，开场白进日志（不新建故事） —— */
     await page.click('#btn-rc-save');
     await sleep(700);
-    await check('保存后卡加到当前聊天：mode 仍是 chat、卡与开场白入档', async () => {
+    await check('保存后卡加到当前对话：mode 仍是 chat、卡与开场白入档', async () => {
       const st = await page.evaluate(() => {
         const S = window.__IR_TEST__.App.state.story;
         return {
@@ -356,7 +356,7 @@ async function runWidth(browser, vp, manifest, png) {
       return p === '说点什么……' ? '' : '占位符=' + p;
     });
     await check('有卡后仍没有做 / 说 / 导演开关', async () => hidden('#kind-switch'));
-    await snap('chat-with-card', { note: '聊天 · 加卡之后：开场白进日志、引导消失' });
+    await snap('chat-with-card', { note: '对话 · 加卡之后：开场白进日志、引导消失' });
 
     /* —— 本对话设置：角色卡区块 + 编辑已有卡 —— */
     await page.evaluate(() => { const b = document.getElementById('btn-hud-more'); if (b) b.click(); });
@@ -364,7 +364,7 @@ async function runWidth(browser, vp, manifest, png) {
     await page.click('#btn-story-prefs');
     await page.waitForSelector('#story-prefs:not(.hidden)', { timeout: 8000 });
     await sleep(300);
-    await check('聊天设置里有「角色卡」区块：编辑 / 移除在场（有卡时「添加」收起）', async () => {
+    await check('对话设置里有「角色卡」区块：编辑 / 移除在场（有卡时「添加」收起）', async () => {
       const shown = async (sel) => !(await hidden(sel));
       const add = await shown('#btn-add-card'), edit = await shown('#btn-edit-card'), rm = await shown('#btn-remove-card');
       if (add) return '有卡时不该显示「添加角色卡」';
@@ -387,7 +387,7 @@ async function runWidth(browser, vp, manifest, png) {
     });
     await check('编辑已有卡折叠区按内容自动展开', async () =>
       (await detailOpen('#rc-more')) ? '' : '卡里带性格，折叠区该展开');
-    await snap('card-edit-existing', { note: '聊天 · 编辑已有角色卡（直接进编辑视图）' });
+    await snap('card-edit-existing', { note: '对话 · 编辑已有角色卡（直接进编辑视图）' });
 
     /* —— 导入 PNG → 自动进编辑视图（内容正确 / 来源提示 / 折叠自动展开） —— */
     await page.setInputFiles('#file-card', { name: '周叙.png', mimeType: 'image/png', buffer: png });
@@ -409,7 +409,7 @@ async function runWidth(browser, vp, manifest, png) {
     });
     await check('有内容的折叠区自动展开', async () =>
       (await detailOpen('#rc-more')) ? '' : '折叠区该自动展开');
-    await snap('card-import-edit', { note: '聊天 · 导入 PNG 后的编辑视图（内容已灌、折叠自动展开）' });
+    await snap('card-import-edit', { note: '对话 · 导入 PNG 后的编辑视图（内容已灌、折叠自动展开）' });
 
     /* —— 窄屏键盘代理：视口压矮后底部主按钮仍可点 —— */
     if (vp.width === 390) {
@@ -478,23 +478,23 @@ async function runWidth(browser, vp, manifest, png) {
     await page.click('#btn-new-story');
     await page.waitForSelector('#modal-new:not(.hidden)', { timeout: 8000 });
     await sleep(300);
-    await check('新故事弹窗两张模式卡：剧情 / 聊天', async () => {
+    await check('新故事弹窗两张模式卡：剧情 / 对话', async () => {
       const modes = await page.locator('#modal-new .mode-card').evaluateAll(els => els.map(e => e.dataset.mode));
       return (modes.length === 2 && modes.join(',') === 'choice,chat') ? '' : '模式卡=' + modes.join(',');
     });
-    await snap('modal-new', { note: '新故事弹窗：两张模式卡（剧情 / 聊天）' });
+    await snap('modal-new', { note: '新故事弹窗：两张模式卡（剧情 / 对话）' });
     await page.click('#modal-new .mode-card[data-mode="chat"]');
     await page.waitForSelector('#screen-game:not(.hidden)', { timeout: 8000 });
     await sleep(500);
-    await check('弹窗里点聊天卡 → 直接开一局空聊天', async () => {
+    await check('弹窗里点对话卡 → 直接开一局空对话', async () => {
       const st = await page.evaluate(() => {
         const S = window.__IR_TEST__.App.state.story;
         return S ? { mode: S.mode, card: !!S.characterCard, empty: !(S.log || []).length } : null;
       });
       if (!st) return '没有故事';
       if (st.mode !== 'chat') return 'mode=' + st.mode;
-      if (st.card) return '新聊天不该带卡';
-      return st.empty ? '' : '新聊天该是空的';
+      if (st.card) return '新对话不该带卡';
+      return st.empty ? '' : '新对话该是空的';
     });
   } catch (e) {
     manifest.checks.push({ width: vp.width, label: '整轮流程中断', ok: false, detail: String((e && e.stack) || e) });

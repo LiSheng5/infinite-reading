@@ -18,7 +18,7 @@
 
   const MODES = [
     { mode: 'choice', icon: 'book', label: '剧情' },
-    { mode: 'chat', icon: 'chat', label: '聊天' },
+    { mode: 'chat', icon: 'chat', label: '对话' },
   ];
 
 </script>

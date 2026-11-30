@@ -14,10 +14,10 @@ import { A, renderChat, saveAll, toast } from './core.js';
   // 本地服务类能力（定时 / 邮件 / 下单）「为什么还没启用」的唯一口径：
   // 返回 '' = 这个能力可用；否则是给用户看的一句话原因。
   // scheduleToolsAvailable / proposalToolsAvailable 从这里派生，工具注入判定（round.js 的
-  // toolInjection）与聊天空对话引导的「未启用原因」也读这里——门控条件只写这一套，不会漂移。
+  // toolInjection）与空对话引导的「未启用原因」也读这里——门控条件只写这一套，不会漂移。
   function sidecarFeatureWhy(feature) {
     // 停用位优先：重构期不管侧车在不在线、有没有填 token，一律不下发这三个工具——
-    // 否则会出现「设置里改不了、聊天里却在用」的分裂。
+    // 否则会出现「设置里改不了、对话里却在用」的分裂。
     if (SIDECAR_DISABLED) return SIDECAR_SHORT;
     const SC = Sidecar;
     if (!SC || typeof SC.isOnline !== 'function' || !SC.isOnline()) return '本地服务未启动';
@@ -27,13 +27,13 @@ import { A, renderChat, saveAll, toast } from './core.js';
     return '';
   }
 
-  // 调度工具只在「聊天」+ 本地服务在线 + 后端已开启调度时才下发
+  // 调度工具只在「对话」+ 本地服务在线 + 后端已开启调度时才下发
   function scheduleToolsAvailable() {
     return !sidecarFeatureWhy('schedule');
   }
 
   // 邮件 / 下单工具同样只在「本地服务在线 + 对应 feature 开启 + 有 token」时下发；
-  // 另外 toolsForMode 只在 chat（聊天）模式放行。
+  // 另外 toolsForMode 只在 chat（对话）模式放行。
   function proposalToolsAvailable() {
     return {
       email: !sidecarFeatureWhy('email'),
@@ -378,8 +378,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   function openEmailModal() {
-    // 「写邮件」只在聊天（chat）下可达；入口自己再挡一次，不依赖菜单是否渲染
-    if (!A.featuresAllowed()) { toast('写邮件只在聊天模式可用：切到聊天模式再用', true); return; }
+    // 「写邮件」只在对话（chat）下可达；入口自己再挡一次，不依赖菜单是否渲染
+    if (!A.featuresAllowed()) { toast('写邮件只在对话模式可用：切到对话模式再用', true); return; }
     if (!A.sidecarReady()) { toast(A.sidecarOffHint(), true, true); return; }
     const st = Sidecar.status();
     const el = $('#email-status');
@@ -497,8 +497,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   function openPaymentModal() {
-    // 「代下单」只在聊天（chat）下可达；入口自己再挡一次，不依赖菜单是否渲染
-    if (!A.featuresAllowed()) { toast('代下单只在聊天模式可用：切到聊天模式再用', true); return; }
+    // 「代下单」只在对话（chat）下可达；入口自己再挡一次，不依赖菜单是否渲染
+    if (!A.featuresAllowed()) { toast('代下单只在对话模式可用：切到对话模式再用', true); return; }
     if (!A.sidecarReady()) { toast(A.sidecarOffHint(), true, true); return; }
     const st = Sidecar.status();
     const el = $('#pay-status');

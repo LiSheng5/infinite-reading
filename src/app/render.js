@@ -1,5 +1,5 @@
 /*
- * src/app/render.js —— 聊天记录窗口 / 画面面板 / 布局状态 / 进入离开故事（含灯箱与内联图气泡）
+ * src/app/render.js —— 对话记录窗口 / 画面面板 / 布局状态 / 进入离开故事（含灯箱与内联图气泡）
  */
 import { Tree } from '../core/tree.ts';
 import { Nav } from '../ui/navigation.js';
@@ -91,7 +91,7 @@ import { A, saveAll, toast } from './core.js';
     S.liveReasonEl = null;
     A.resetLiveDelta();   // 同理：span 追踪只对当前气泡有效
     const box = $('#chat-scroll');
-    // 聊天流 / 开场引导 / 选项 DOM 由阅读页组件管：这里只推视图模型（src/app/readmodel.js 同口径构建）。
+    // 对话流 / 开场引导 / 选项 DOM 由阅读页组件管：这里只推视图模型（src/app/readmodel.js 同口径构建）。
     // 流式临时旁白的两个空壳（reason-live / bubble-live）由组件渲染，interior 仍走旧 DOM 拼装
     //（fillLiveDom：span.delta 逐段淡入与 typewrite 都是命令式动画代码，零改动）。
     if (!box) return;
@@ -103,7 +103,7 @@ import { A, saveAll, toast } from './core.js';
     scrollChatBottom();
   }
 
-  // 图片 src 只放行 data: / blob: / https:（聊天内联图与灯箱用；javascript: 等一律拒绝）
+  // 图片 src 只放行 data: / blob: / https:（对话内联图与灯箱用；javascript: 等一律拒绝）
   function safeImgSrc(src) {
     const s = String(src || '');
     return (/^(data|blob|https):/i.test(s)) ? s : '';
@@ -119,7 +119,7 @@ import { A, saveAll, toast } from './core.js';
       || '';
   }
 
-  /* ---- 灯箱（聊天模式的最小看图方案：固定遮罩 + 大图，点遮罩 / Esc 关闭） ---- */
+  /* ---- 灯箱（对话模式的最小看图方案：固定遮罩 + 大图，点遮罩 / Esc 关闭） ---- */
   function openLightbox(entry) {
     const box = $('#lightbox');
     if (!box || !entry) return;
@@ -299,7 +299,7 @@ import { A, saveAll, toast } from './core.js';
     story.ui = Object.assign(Store.defaultUi(), story.ui || {});
     A.renderStoryPrefs();   // 切换对话整体重绘本对话设置面板（不残留上一个对话的值）
     // 切屏收口到 Nav：屏幕显隐由 showScreen 统一改，
-    // 换画 / 聊天 / 布局这些 DOM 变更全部放进 mutate —— 过渡的新快照拿到的就是渲染完的阅读页。
+    // 换画 / 对话 / 布局这些 DOM 变更全部放进 mutate —— 过渡的新快照拿到的就是渲染完的阅读页。
     Nav.showScreen('read', () => {
       $('#screen-game').classList.remove('stage-strip', 'text-hidden');
       A.closeMenus();

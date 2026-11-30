@@ -1,7 +1,7 @@
 /*
  * 无限阅读 · 自动标题（Titles，纯逻辑，Node 可测）
  *
- * 职责：给聊天对话自动起标题的全部纯逻辑——
+ * 职责：给对话自动起标题的全部纯逻辑——
  *   needsTitle    什么时候该起标题（titleAuto + 回合触发点）
  *   buildPrompt   发给小模型的 messages（只带最近几轮对话纯文本）
  *   sanitize      清洗模型输出成标题（失败给 fallback）
@@ -64,7 +64,7 @@ import { plainReply, stripUserAction } from './tree.ts';
       var m = arr[i];
       if (!m || typeof m !== 'object') continue;
       if (m.role !== 'user' && m.role !== 'assistant') continue;   // system / tool 一律不带
-      // 助手回复（剧情 JSON / 聊天纯文本）走 tree.ts 的 plainReply（唯一实现）；传 trim 是因为
+      // 助手回复（剧情 JSON / 对话纯文本）走 tree.ts 的 plainReply（唯一实现）；传 trim 是因为
       // 提示词逐条拼进 messages，多余空白会白占 600 字的截断额度
       valid.push({
         role: m.role,

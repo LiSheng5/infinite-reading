@@ -266,7 +266,7 @@ import { A, renderChat } from './core.js';
   }
 
   function createStoryImmediate() {
-    // 新建聊天默认不带卡（角色卡在聊天里随时可加：空聊天引导页 / 聊天设置）
+    // 新建对话默认不带卡（角色卡在对话里随时可加：空对话引导页 / 对话设置）
     const s = Store.newStory({
       title: '新对话',           // 初始标题「新对话」，回合 1 / 6 由小模型自动起标题
       premise: CHAT_PREMISE,

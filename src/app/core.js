@@ -30,13 +30,13 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
     custom: '',
   };
 
-  const MODE_LABELS = { choice: '剧情', chat: '聊天' };   // 原「扮演」'rp' 已并入「聊天」
+  const MODE_LABELS = { choice: '剧情', chat: '对话' };   // 原「扮演」'rp' 已并入「对话」
   // 做 / 说 / 导演：玩家回合的三种输入语义（旧存档缺 kind 时按「做」处理）
   const KIND_LABELS = { do: '做', say: '说', direct: '导演' };
 
   /* 两种模式「点进去」的开局页共用一套文案骨架：标题 = 「新故事 · 模式名」，下面一行说明。
    * 说明统一控制在 18 字内、只用白话（不写模型 / 格式 / 接口这类技术词），一句话讲清这里能干什么。
-   * 剧情印在弹窗标题下，聊天印在空对话引导的第一行——两处读同一份，改文案只改这里。 */
+   * 剧情印在弹窗标题下，对话印在空对话引导的第一行——两处读同一份，改文案只改这里。 */
   const MODE_ENTRY = {
     choice: { title: '新故事 · ' + MODE_LABELS.choice, desc: '先搭个舞台，故事从这里生长' },
     chat: { title: '新故事 · ' + MODE_LABELS.chat, desc: '有事直说，它替你去办' },
@@ -55,7 +55,7 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
     // 麦克风的默认提示（voice.js 按录音状态改写 title，ReadScreen 里是初始值）
     voiceTitle: '语音输入：点一下开始说，说完再点一下发出去',
 
-    // 输入框占位符（ReadScreen 的初始值 = round.js 聊天模式下改写成的值；
+    // 输入框占位符（ReadScreen 的初始值 = round.js 对话模式下改写成的值；
     // 剧情模式的另外三句只由 round.js 写，留原处）
     chatPlaceholder: '发消息……',
 
@@ -127,8 +127,8 @@ import { MODAL_IDS, modalStack, openModal, closeModal, dismissModal, closeTopMod
   // 书记员「没配置模型」的统一文案：turn.js 写留痕，settings.js 据此区分「未配置 / 失败」
   const SCRIBE_UNCONFIGURED = '未配置书记员模型';
 
-  const CHAT_PREMISE = '对话模式：没有剧本，随性聊天。对话的走向由你们共同决定。你自带画图、记事、定时提醒、写邮件、下单这些能力，需要时主动用起来（邮件与下单会先让用户确认）。';
-  // 带卡聊天：premise 与角色卡绑定（卡常驻系统提示词；开场白由卡写、直接进日志）
+  const CHAT_PREMISE = '对话模式：没有剧本，随性对话。对话的走向由你们共同决定。你自带画图、记事、定时提醒、写邮件、下单这些能力，需要时主动用起来（邮件与下单会先让用户确认）。';
+  // 带卡对话：premise 与角色卡绑定（卡常驻系统提示词；开场白由卡写、直接进日志）
   function rpPremise(card) {
     const name = (card && card.name) || '角色';
     return '角色扮演：「' + name + '」。以第一人称与玩家对话，保持性格与说话方式一致。';

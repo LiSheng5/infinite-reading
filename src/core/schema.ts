@@ -244,7 +244,7 @@ export interface StoryPrefs {
 
 /* ================================ 故事 ==================================== */
 
-/** 故事模式：'choice' = 剧情，'chat' = 聊天（助手 + 可选角色卡）。
+/** 故事模式：'choice' = 剧情，'chat' = 对话（助手 + 可选角色卡）。
  *  旧档案 / 旧导出包里的 'rp'（原「扮演」）在读取时归一为 'chat'，见 Store.normalizeMode。 */
 export type StoryMode = 'choice' | 'chat';
 

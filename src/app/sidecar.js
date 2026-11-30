@@ -55,13 +55,13 @@ import { A, toast } from './core.js';
     renderFeatureBar();
   }
 
-  // 邮件 / 定时主动 / 代下单只在「聊天」模式可用：剧情模式里既不能出现，
+  // 邮件 / 定时主动 / 代下单只在「对话」模式可用：剧情模式里既不能出现，
   // 也不能被触发（入口函数自己也再挡一次，不依赖界面是否渲染）。
   function featuresAllowed() {
     return !!(S.story && S.story.mode === 'chat');
   }
 
-  // 局内功能入口：只有「聊天」模式才有「＋」菜单；本地服务没启动时菜单项灰显
+  // 局内功能入口：只有「对话」模式才有「＋」菜单；本地服务没启动时菜单项灰显
   function renderFeatureBar() {
     const plus = $('#btn-more-actions');
     const menu = $('#feature-menu');
@@ -149,7 +149,7 @@ import { A, toast } from './core.js';
 
   function initFeatures() {
     Features.attach({
-      // 什么时候能把主动消息送进回合流程：不忙、有故事、是聊天模式、且在线
+      // 什么时候能把主动消息送进回合流程：不忙、有故事、是对话模式、且在线
       canDeliver: () => !S.busy && !!S.story && S.story.mode === 'chat'
         && (typeof navigator === 'undefined' || navigator.onLine !== false),
       deliver: async payload => {

@@ -5,13 +5,13 @@
  * 运行时（src/app/round.js 等）与离线评测（eval/run.js）共用同一份逻辑，避免评测测副本。
  *
  * 组装（常驻注入与动态窗口）：
- *   [system]  AI1 系统提示词（剧情 = JSON 契约；聊天 = 核心助手段 + 可选工具段 / 角色段，
+ *   [system]  AI1 系统提示词（剧情 = JSON 契约；对话 = 核心助手段 + 可选工具段 / 角色段，
  *             按 {hasCard, tools} 拼装，无卡无工具就是纯助手）
  *   [system]  [风格基调]（≤120 字）+ [故事设定（常驻）]（≤400 字）——此前 styleTone 只影响画面、
  *             premise 只在开局一回合在场，地基信息随摘要合并流失
  *   [system]  场景摘要栈（压缩产物，越老越模糊；没压过就没有这一块）
  *             —— 「{地点}｜{时间}｜在场｜伏笔」那行常驻情势已移除：剧情模式的每轮 JSON 自报里
- *                本就带着 地点/时间/人物/伏笔（历史中还在），聊天模式靠关系块 + update_memory，
+ *                本就带着 地点/时间/人物/伏笔（历史中还在），对话模式靠关系块 + update_memory，
  *                单独再占一行是把同一份状态说第二遍。要整张世界卡走 recall / includeWorld。
  *   [最近保留的 messages]（已知容量时按 token 动态装，最多吃窗口一半、不设条数上限；未知退回 8 条）
  *   [user]    召回 / 工具回传 / 启发式 / 强制注入作为前缀，后接 [玩家行动]
@@ -52,7 +52,7 @@
 
   /* ---------------- 系统提示词（按模式） ----------------
    * 剧情模式（choice）：中文字段 JSON 契约；
-   * 聊天（chat，含旧「扮演」归一后的档）：极简提示词 + 纯文本输出。 */
+   * 对话（chat，含旧「扮演」归一后的档）：极简提示词 + 纯文本输出。 */
 
   /* 提示词里的两段共用片段：改口径 / 加字段只改这里，不用再去数副本。
    * JSON_ONLY —— 每份「输出 JSON」的提示词都用同一句收尾（剧情 / 画师 / 整理 / 书记员）；
@@ -81,9 +81,9 @@
     '- 保持前后剧情连贯，记住之前发生的事；只输出 JSON。',
   ].join('\n');
 
-  /* 聊天（chat，原「对话 / 扮演」合并）：极简提示词 + 纯文本输出，按 {hasCard, tools} 三段拼装：
+  /* 对话（chat，原「对话 / 扮演」合并）：极简提示词 + 纯文本输出，按 {hasCard, tools} 三段拼装：
    *   核心助手段（共用）→ 工具段（只写实际下发的工具，没下发就不提）→ 角色段（有卡才带）。
-   * 聊天不再走 JSON 契约——世界卡由 update_memory 工具 + 书记员定时校对维护，
+   * 对话不再走 JSON 契约——世界卡由 update_memory 工具 + 书记员定时校对维护，
    * 画面参考取旁白原文（src/app/ 下的 parseAIReply / absorbReply 有对应兜底）；
    * 「工具怎么用」由 assembleAI1 自动追加的 [可用工具] 块交代，系统提示只报能力面。 */
 
@@ -109,7 +109,7 @@
   // （完整口径见 EMAIL_POLICY_TEXT / PAYMENT_POLICY_TEXT，执行侧红线在 src/core/proposals.ts）。
   const PROPOSAL_RED_LINE = '发邮件和花钱只是向用户提出请求：先用一两句话说明你要做什么，由用户在界面上确认；在用户确认之前，不要说已经发出或已经付款。';
 
-  // 聊天系统提示词拼装：段间直接相接（各段自带句读），拼接顺序固定利于请求前缀缓存。
+  // 对话系统提示词拼装：段间直接相接（各段自带句读），拼接顺序固定利于请求前缀缓存。
   function chatSystem(opts?) {
     const o = opts || {};
     const tools = Array.isArray(o.tools) ? o.tools : [];
@@ -125,21 +125,21 @@
     return parts.join('');
   }
 
-  // 切换兼容：旧「扮演」存档读成「聊天」后，历史用户消息里可能带着内层标记，而聊天的系统提示
-  // 不再解释它们（模型会照着复述）——组装聊天历史时剥掉 [玩家行动] 之后紧跟的那一个标记。
+  // 切换兼容：旧「扮演」存档读成「对话」后，历史用户消息里可能带着内层标记，而对话的系统提示
+  // 不再解释它们（模型会照着复述）——组装对话历史时剥掉 [玩家行动] 之后紧跟的那一个标记。
   // 外层 [玩家行动] 前缀保持不变；正文中间出现的（导演）等不动。
   function stripKindMarker(content) {
     const s = String(content == null ? '' : content);
     return s.replace(/(\[玩家行动\] )（(?:做|说|导演)）/, '$1');
   }
 
-  // 聊天类：'chat' 与尚未归一的旧 'rp'（做 / 说 / 导演只属于剧情，聊天一律不带内层标记，
+  // 对话类：'chat' 与尚未归一的旧 'rp'（做 / 说 / 导演只属于剧情，对话一律不带内层标记，
   // 也不在系统提示里解释这些标记——合并后读写链路都以 'chat' 为准，这里只是收编旧值的兜底）
   function isChatKind(mode) {
     return mode === 'chat' || mode === 'rp';
   }
 
-  // 系统提示词：剧情走 JSON 契约；聊天（含旧 'rp' 归一后的档）按 {hasCard, tools} 拼装。
+  // 系统提示词：剧情走 JSON 契约；对话（含旧 'rp' 归一后的档）按 {hasCard, tools} 拼装。
   // tools 传本轮实际下发的工具名清单（与 [可用工具] 块同源）；不传就当作无工具。
   function systemForMode(mode, opts?) {
     if (isChatKind(mode)) return chatSystem(opts);
@@ -259,14 +259,14 @@
     },
   };
 
-  // 聊天的直出变体：模型自己写生图提示词，不转画师子代理。
+  // 对话的直出变体：模型自己写生图提示词，不转画师子代理。
   // 剧情模式不下发 request_image（作画只能点按钮），画师变体 REQUEST_IMAGE_TOOL 已删除；
-  // 聊天的直出变体保持不变（工具名仍是 request_image，frontend-smoke 对工具名集合的断言继续成立）。
+  // 对话的直出变体保持不变（工具名仍是 request_image，frontend-smoke 对工具名集合的断言继续成立）。
   const REQUEST_IMAGE_DIRECT_TOOL = {
     type: 'function',
     function: {
       name: 'request_image',
-      description: '生成一张图。玩家想看画面，或出现值得定格的一刻时调用。你自己写生图提示词（建议英文）：主体、外貌服饰、环境、光线、构图、画风写清楚；不要出现玩家真名。调用后不会等待结果，图会稍后自动出现在聊天里，别声称已经画好。',
+      description: '生成一张图。玩家想看画面，或出现值得定格的一刻时调用。你自己写生图提示词（建议英文）：主体、外貌服饰、环境、光线、构图、画风写清楚；不要出现玩家真名。调用后不会等待结果，图会稍后自动出现在对话里，别声称已经画好。',
       parameters: {
         type: 'object',
         properties: {
@@ -310,14 +310,14 @@
 
   // AI1 全量工具（召回 + 写记忆），一起下发。
   // 剧情模式不再有 request_image——作画只能由用户点 🎨 触发；
-  // 聊天走直出变体（prompt），工具名不变
+  // 对话走直出变体（prompt），工具名不变
   const TOOLS_AI1 = TOOLS_RECALL.concat([UPDATE_MEMORY_TOOL]);
   const TOOLS_AI1_DIRECT = TOOLS_RECALL.concat([REQUEST_IMAGE_DIRECT_TOOL, UPDATE_MEMORY_TOOL]);
   const TOOL_NAMES_AI1 = TOOLS_AI1.map(t => t.function.name);
   const MAX_TOOL_CALLS_PER_TURN = 2;   // 每轮上限 2 次
 
   /* ---------------- 调度工具（模型主动行动） ----------------
-   * 只在聊天模式、且本地服务在线且后端已开启调度时才下发（见 toolsForMode）。
+   * 只在对话模式、且本地服务在线且后端已开启调度时才下发（见 toolsForMode）。
    * 调用后触发器进入「待确认」，必须由用户在界面上点确认才生效 ——
    * 模型可以「安排」，但不能让主动行为自己落地。 */
 
@@ -407,7 +407,7 @@
   function isScheduleTool(name) { return SCHEDULE_TOOL_SET.has(String(name)); }
 
   const SCHEDULE_POLICY_TEXT = [
-    '主动联系（只在聊天模式可用）：',
+    '主动联系（只在对话模式可用）：',
     '用户说到「到点提醒我」「明天再来找我」「过几小时问问我在干嘛」这类将来才发生的事，就用 schedule_once / schedule_heartbeat / schedule_cron 安排；',
     'name 是这次安排的身份：同名会覆盖旧安排，不会重复；prompt 写到点时你要做什么，reason 写为什么这个时候找他（用户会看到）；',
     '这些只是「提案」，用户确认后才生效；用 list_triggers 看已有什么安排，用 cancel_trigger 取消。',
@@ -475,7 +475,7 @@
 
   // 按模式 / 能力取工具清单：剧情模式恒定不变（不追加调度 / 邮件 / 下单 / 作画工具）。
   // choice 不含 request_image（剧情作画只能点按钮）；
-  // 聊天（含旧 'rp' 归一的档）的 request_image 用直出变体（模型自己写提示词、不请画师）。
+  // 对话（含旧 'rp' 归一的档）的 request_image 用直出变体（模型自己写提示词、不请画师）。
   // 邮件 / 下单是高风险副作用动作：不再与模式绑定（有无卡都一样），只由调用方传入的
   // 本对话有效开关决定（默认值在 prefs 解析层定：有卡且未显式开启时为关）；剧情模式仍一律不给。
   // 拼接顺序固定（base → 调度 → 邮件 → 下单），不因开关组合变化，利于请求前缀缓存。
@@ -844,7 +844,7 @@
   }
 
   /* ---------------- 剧情文本整理 ----------------
-   * 粘贴任意剧情文本（设定文 / 小说片段 / 别人游戏的聊天记录）→ 整理向导 →
+   * 粘贴任意剧情文本（设定文 / 小说片段 / 别人游戏的对话记录）→ 整理向导 →
    * premise + world 草稿 + 画风关键词 → 用户确认修改（不可跳过）→ 建新档 → 试画锚定。
    * 默认一次调用；**仅当所选模型装不下该文本**时才 map-reduce（分段摘要 → 合并 → 一次性整理）。
    * 三个提示词共用「[导入任务] map|merge|final」标记，模型据此回包（与画师子代理同思路）。
@@ -1087,7 +1087,7 @@
     return groups;
   }
 
-  // 聊天纯文本没有 scene_change：按固定条数切幕（4 条 = 2 个回合），
+  // 对话纯文本没有 scene_change：按固定条数切幕（4 条 = 2 个回合），
   // 避免整个积压被压成一条摘要，保留「越老越模糊」的层次
   const PLAIN_SCENE_MESSAGES = 4;
   function groupByTurns(msgs) {
@@ -1193,7 +1193,7 @@
     const boundary = lastSceneStart(candidate);
     if (boundary > 0) candidate = candidate.slice(0, boundary);
     if (!candidate.length) return null;
-    // 聊天纯文本恒无 scene_change，按回合数切幕（groupByTurns）代替按场景切
+    // 对话纯文本恒无 scene_change，按回合数切幕（groupByTurns）代替按场景切
     const plain = isChatKind(story.mode);
     return { candidate: candidate, groups: plain ? groupByTurns(candidate) : groupScenes(candidate) };
   }
@@ -1378,11 +1378,11 @@
   }
 
   /* ---------------- 角色卡 / 关系记忆 / 用户画像 ----------------
-   * 有卡的聊天玩的是「关系」：角色卡常驻（学口吻）+ 关系记忆常驻 + 用户画像按需（Top-N）。
+   * 有卡的对话玩的是「关系」：角色卡常驻（学口吻）+ 关系记忆常驻 + 用户画像按需（Top-N）。
    * 画像防 token 爆炸的三条：存储无上限、注入有预算、常驻只有一行摘要。
    */
 
-  const CHAR_CARD_MAX_CHARS = 1200;      // 角色卡块上限（聊天有卡时常驻，全文截断控体积）
+  const CHAR_CARD_MAX_CHARS = 1200;      // 角色卡块上限（对话有卡时常驻，全文截断控体积）
   const CARD_OPENING_MAX_CHARS = 300;
   const CARD_EXAMPLE_MAX_CHARS = 600;
   const RELATIONSHIP_MAX_CHARS = 240;
@@ -1397,7 +1397,7 @@
     return t.length > max ? (t.slice(0, max) + '…') : t;
   }
 
-  // 角色卡全文（聊天有卡时常驻；开场白交代第一幕、示例对话只喂口吻，都截断控体积）
+  // 角色卡全文（对话有卡时常驻；开场白交代第一幕、示例对话只喂口吻，都截断控体积）
   function characterCardText(card) {
     if (!card) return '';
     const lines = ['[角色卡]'];
@@ -1412,7 +1412,7 @@
     return text.length > CHAR_CARD_MAX_CHARS ? (text.slice(0, CHAR_CARD_MAX_CHARS) + '\n…') : text;
   }
 
-  // 关系记忆（世界卡 relationship 区块；聊天常驻，choice 靠召回）
+  // 关系记忆（世界卡 relationship 区块；对话常驻，choice 靠召回）
   function relationshipBlock(world) {
     const r = (world && world.relationship) || {};
     const parts = [];
@@ -1579,7 +1579,7 @@
    * 模型按中文键回包（旁白 / 人物 / 地点 / 时间 / 伏笔 / 画面 / 场景切换 / 选项），
    * 这里映射回 narration / world / scene_summary / scene_change / choices，
    * 压缩、书记员、世界卡合并等下游链路一律不用改。
-   * 旧英文键（narration / world / …）与聊天模式原样透传，向后兼容旧存档。 */
+   * 旧英文键（narration / world / …）与对话模式原样透传，向后兼容旧存档。 */
   function normalizeAIReply(j) {
     if (!j || typeof j !== 'object') return j;
     // 没有中文键 → 原样返回（英文契约 / 旧存档）
@@ -1640,7 +1640,7 @@
     return JSON.stringify(out);
   }
 
-  // 聊天纯文本契约：存档里的 assistant 消息仍是 {"narration":"…"} 包装，
+  // 对话纯文本契约：存档里的 assistant 消息仍是 {"narration":"…"} 包装，
   // 组装进请求体前拍平成正文——否则模型看到历史里全是 JSON，会照着继续输出 JSON
   function toPlainHistory(content) {
     let j = null;
@@ -1659,7 +1659,7 @@
 
   // 手动层「🧠 注入记忆」：完整世界卡 + 设定 + 视觉设定卡直接注入，并要求先复述处境再继续。
   // 定案：不走 tool_choice（DeepSeek 思考模式不支持），客户端直接注入，跨模型一致、零额外往返。
-  // 有卡的聊天完整记忆还包括角色卡；开启画像时再带一行画像摘要。
+  // 有卡的对话完整记忆还包括角色卡；开启画像时再带一行画像摘要。
   function forceInjectBlock(story, playerAction, opts) {
     story = story || {};
     opts = opts || {};
@@ -1747,19 +1747,19 @@
   // 常驻层（每轮都在）：风格基调 / 故事设定 / 角色卡 / 关系记忆 / 用户画像 / 世界卡
   function appendPersistentBlocks(parts, ctx: AssembleCtx) {
     const story = ctx.story;
-    // 风格基调也进文本侧（剧情 / 聊天通用，≤TONE_MAX_CHARS 字）
+    // 风格基调也进文本侧（剧情 / 对话通用，≤TONE_MAX_CHARS 字）
     const tone = String(story.styleTone || '').trim();
     if (tone) parts.push({ role: 'system', content: '[风格基调] ' + clip(tone, TONE_MAX_CHARS) });
     // premise 此前只在开局一回合在场，地基设定随摘要合并流失——改为常驻摘要
     const premise = String(story.premise || '').trim();
     if (premise) parts.push({ role: 'system', content: '[故事设定（常驻）]\n' + clip(premise, PREMISE_MAX_CHARS) });
     if (isChatKind(ctx.mode)) {
-      // 聊天有卡才常驻角色卡（hasCard 只看卡本身，不看模式名——有没有卡的差异不再用模式表达）
+      // 对话有卡才常驻角色卡（hasCard 只看卡本身，不看模式名——有没有卡的差异不再用模式表达）
       if (story.characterCard) {
         const ct = characterCardText(story.characterCard);
         if (ct) parts.push({ role: 'system', content: ct });
       }
-      // 关系块不再常驻：聊天模式的上下文里不出现世界卡的任何派生（地点/时间/在场/关系），
+      // 关系块不再常驻：对话模式的上下文里不出现世界卡的任何派生（地点/时间/在场/关系），
       // 需要时由模型自己调 recall_world_state；「强制注入完整记忆」那条路仍然带关系块。
     }
     appendProfileBlock(parts, ctx);
@@ -1794,7 +1794,7 @@
   }
 
   // 历史层：窗口内的 messages（reasoning 等私有字段留在存档、不进请求体）；
-  // assistant 历史按 mode 归一（存档不动），聊天还要剥掉旧扮演消息里的内层标记。
+  // assistant 历史按 mode 归一（存档不动），对话还要剥掉旧扮演消息里的内层标记。
   function appendHistory(out, ctx: AssembleCtx) {
     const opts = ctx.opts;
     const msgs = ctx.story.messages || [];
@@ -1812,7 +1812,7 @@
         if (ctx.mode === 'choice') content = toChineseHistory(content);
         else if (isChatKind(ctx.mode)) content = toPlainHistory(content);
       } else if (m.role === 'user' && isChatKind(ctx.mode)) {
-        // 聊天类：旧「扮演」存档的历史用户消息里可能带内层标记，一律剥掉
+        // 对话类：旧「扮演」存档的历史用户消息里可能带内层标记，一律剥掉
         content = stripKindMarker(content);
       }
       out.push({ role: m.role, content });
@@ -1863,7 +1863,7 @@
     let from = begin();
     out.push({
       role: 'system',
-      // 聊天按 {hasCard, tools} 拼装（无卡 = 普通助手，不再有「自拟角色」的降级提示）；
+      // 对话按 {hasCard, tools} 拼装（无卡 = 普通助手，不再有「自拟角色」的降级提示）；
       // tools 与 [可用工具] 块同源，系统提示的能力面与实际下发保持一致
       content: ctx.opts.system || systemForMode(ctx.mode, {
         hasCard: !!ctx.story.characterCard,
@@ -1884,7 +1884,7 @@
     out.push({
       role: 'user',
       content: (preUser.length ? preUser.join('\n\n') + '\n\n' : '')
-        + (isChatKind(ctx.mode) ? stripKindMarker(action) : action),   // 聊天类不带内层标记
+        + (isChatKind(ctx.mode) ? stripKindMarker(action) : action),   // 对话类不带内层标记
     });
     close('user', from);
     return out;
@@ -1955,7 +1955,7 @@
     return m;
   }
 
-  // 工具留痕文案（per-tool 摘要；聊天没有画师，措辞中立）
+  // 工具留痕文案（per-tool 摘要；对话没有画师，措辞中立）
   function toolSummary(name, args) {
     if (name === 'update_memory') return args.text ? ('更新记忆：' + args.text) : '更新记忆';
     if (name === 'recall_world_state') return '查阅了世界状态卡';

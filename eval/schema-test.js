@@ -67,7 +67,7 @@ function normalizeStoryPack(p) {
   return o;
 }
 
-/* 旧「扮演」并入「聊天」：mode='rp' 的档案读入后应为 'chat'。
+/* 旧「扮演」并入「对话」：mode='rp' 的档案读入后应为 'chat'。
  * 往返 / 重打包比对时把原侧的 mode 按同一规则归一，其余字段仍严格逐字段一致。 */
 function withModeMigrated(obj) {
   const o = JSON.parse(JSON.stringify(obj));
@@ -123,7 +123,7 @@ function seed() {
   }];
   Tree.ensure(a);
 
-  // —— 故事 B：聊天 + 角色卡 + 故事内画像 ——
+  // —— 故事 B：对话 + 角色卡 + 故事内画像 ——
   const b = Store.newStory({ title: '凌霜的航线夜谈', premise: '与星舰领航员凌霜的角色对话。', mode: 'chat' });
   b.characterCard = {
     name: '凌霜', appearance: '银白长发，舰桥制服', personality: '冷静、克制，偶尔冷幽默',
@@ -143,7 +143,7 @@ function seed() {
   b.turn = 1;
   Tree.ensure(b);
 
-  // —— 故事 C：纯文本聊天（无卡无图） ——
+  // —— 故事 C：纯文本对话（无卡无图） ——
   const c = Store.newStory({ title: '新对话', premise: '日常助手对话。', mode: 'chat' });
   c.log = [{ type: 'player', text: '帮我记一下周五的对接会', kind: 'do', ts: TS0 + 1 }];
   c.messages = [{ role: 'user', content: '帮我记一下周五的对接会' }];
@@ -183,8 +183,8 @@ console.log('[1] 构造故事经真实导出后过 Schema 校验（导出器与�
 {
   const packs = [
     ['story-choice（剧情）', DATA.packA],
-    ['story-chat-card（聊天+角色卡）', DATA.packB],
-    ['story-chat（纯聊天）', DATA.packC],
+    ['story-chat-card（对话+角色卡）', DATA.packB],
+    ['story-chat（纯对话）', DATA.packC],
     ['story-rp（旧「扮演」）', DATA.rpPack],
   ];
   for (const [label, p] of packs) {
@@ -327,7 +327,7 @@ function part4() {
   const mIdem = diffFields(m, mAgain, 'story');
   check('当前形状归一幂等（再归一次逐字段不变）', mIdem.length === 0, mIdem.slice(0, 3).join(' || '));
 
-  // —— 4.1b 旧「扮演」并入「聊天」：导出包 / 存档 / 索引都归一，卡与历史完整 ——
+  // —— 4.1b 旧「扮演」并入「对话」：导出包 / 存档 / 索引都归一，卡与历史完整 ——
   const rpPack = DATA.rpPack;
   const rpImported = BackupPack.storyFromPack(rpPack);
   check('旧 rp 导出包：导入后 mode === chat', rpImported.mode === 'chat', rpImported.mode);

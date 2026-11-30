@@ -56,7 +56,7 @@ import { A, saveAll } from './core.js';
   }
 
   function effectiveLayout() {
-    // chat 是纯聊天布局（无画面区）；剧情模式的 split / stack / immersive 一行不动
+    // chat 是纯对话布局（无画面区）；剧情模式的 split / stack / immersive 一行不动
     if (S.story && S.story.mode === 'chat') return 'chat';
     const ui = effectiveUi();
     if (ui.layout === 'immersive') return 'immersive';
@@ -69,7 +69,7 @@ import { A, saveAll } from './core.js';
     const el = $('#ui-layout-hint');
     if (!el) return;
     const noStage = !!(S.story && S.story.mode === 'chat');
-    el.textContent = noStage ? '此模式没有画面区（纯聊天布局），下面的布局选项只对剧情模式生效。' : '';
+    el.textContent = noStage ? '此模式没有画面区（纯对话布局），下面的布局选项只对剧情模式生效。' : '';
   }
 
   function isImmersive() {

@@ -36,7 +36,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
         // 不再 await——任务进作画队列立刻返回，图在后台出、完成后落回本回合
         A.submitToolPaint(c.args);
         feedback.push('[已排队生图]\n画面：' + A.imageBrief(c.args)
-          + '\n（图会稍后自动出现在聊天里。正文里可以自然提一句，但不要声称图已经画好，也不要说「工具」「系统」。）');
+          + '\n（图会稍后自动出现在对话里。正文里可以自然提一句，但不要声称图已经画好，也不要说「工具」「系统」。）');
       } else if (c.name === 'update_memory') {
         feedback.push('[记忆已更新]\n' + ((c.args && c.args.text) || '世界卡 / 关系已写入'));
       } else if (Context.isScheduleTool(c.name)) {
@@ -55,7 +55,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   /* 工具注入判定的唯一口径：「本回合正常发一轮」会注入哪些工具、各类目为什么没注入。
-   * buildAI1Request 的工具组装与聊天空对话引导（readmodel 的 agentChips）共用这一个函数：
+   * buildAI1Request 的工具组装与空对话引导（readmodel 的 agentChips）共用这一个函数：
    * 「chip 已启用」≡「对应工具这回合会被注入」，判定不写第二套、不会漂移。
    * 返回 { on, tools, why }：
    *   on    —— 全局工具门（toolsEnabled 关 / 模型不支持 tools 时 false）；
@@ -145,7 +145,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     }
 
     // 工具集 = 全局可用性（toolsEnabled / noTools / 侧车 feature）∩ prefs.tools（本对话可单独关）。
-    // 判定只有一份：toolInjection()（聊天空对话引导的 chips 也读它），这里只再叠本次调用的
+    // 判定只有一份：toolInjection()（空对话引导的 chips 也读它），这里只再叠本次调用的
     // 关断（opts.tools===false / recall 二跳不带工具）。
     const inj = toolInjection();
     const toolsOn = opts.tools !== false && !opts.recall && inj.on;
@@ -290,7 +290,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     return (k === 'say' || k === 'direct') ? k : 'do';
   }
   // 外层前缀 [玩家行动] 保持不变，类型标记作为内层前缀。
-  // chat（聊天）不做 / 说 / 导演——内层标记直接不加（组装历史时另有 stripKindMarker 兼容旧档）。
+  // chat（对话）不做 / 说 / 导演——内层标记直接不加（组装历史时另有 stripKindMarker 兼容旧档）。
   function withKindMarker(text, kind) {
     const raw = String(text == null ? '' : text);
     if (S.story && S.story.mode === 'chat') return raw;
@@ -299,7 +299,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
   function syncKindSwitch() {
     const k = currentKind();
-    // chat（聊天）没有做 / 说 / 导演：整组开关隐藏（story.ui.kind 保留不清，旧 rp 存档里的 kind 不会再影响输入）
+    // chat（对话）没有做 / 说 / 导演：整组开关隐藏（story.ui.kind 保留不清，旧 rp 存档里的 kind 不会再影响输入）
     const sw = $('#kind-switch');
     if (sw) sw.classList.toggle('hidden', !!(S.story && S.story.mode === 'chat'));
     document.querySelectorAll('#kind-switch .seg-btn').forEach(b => {
@@ -309,7 +309,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     });
     const inp = $('#player-input');
     if (inp) {
-      // 聊天：无卡还有「交给我办件事」的余地；有卡是纯角色对话，占位符收敛成「说点什么」
+      // 对话：无卡还有「交给我办件事」的余地；有卡是纯角色对话，占位符收敛成「说点什么」
       inp.placeholder = (S.story && S.story.mode === 'chat')
         ? A.UI_COPY.chatPlaceholder
         : k === 'say' ? '说点什么……'
@@ -325,7 +325,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if (!action) return;
     if (offlineBlocked('这条消息')) return;
     const agentMsg = !!(meta && meta.kind === 'agent');
-    // chat（聊天）：玩家条目 kind 恒为 'do'，发给模型的行动不带内层标记（withKindMarker 对 chat 直接返回原文）
+    // chat（对话）：玩家条目 kind 恒为 'do'，发给模型的行动不带内层标记（withKindMarker 对 chat 直接返回原文）
     const chatMode = !!(S.story && S.story.mode === 'chat');
     const kind = isChoice ? 'do'
       : (agentMsg ? null
@@ -489,7 +489,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
   }
 
   // 输入框预填接口（只为 forkBefore「改我说的」用）——不触发发送。
-  // 剧情还原「做 / 说 / 导演」选择；聊天（chat）没有这组语义，只填文本。
+  // 剧情还原「做 / 说 / 导演」选择；对话（chat）没有这组语义，只填文本。
   function setComposerText(text, kind) {
     const inp = $('#player-input');
     if (inp) inp.value = String(text == null ? '' : text);
@@ -502,7 +502,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if (inp && inp.focus) inp.focus();
   }
 
-  // 聊天引导 chip 的预填（不发送）：复用 setComposerText，光标落在尾部省略号前的「可编辑处」
+  // 对话引导 chip 的预填（不发送）：复用 setComposerText，光标落在尾部省略号前的「可编辑处」
   function fillPlayerInput(text) {
     const s = String(text == null ? '' : text);
     setComposerText(s);

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * 无限阅读 · 聊天模式门禁（「扮演」并入「聊天」之后的行为契约）
+ * 无限阅读 · 对话模式门禁（「扮演」并入「对话」之后的行为契约）
  *
  * 守四件事：
  *   1. 旧「扮演」（mode='rp'）只作兼容值存在：读档 / 新建归一为 'chat'，角色卡与历史不丢
  *      （导入 / 索引路径的逐字段比对在 eval/schema-test.js，这里守读档与组装入口）；
- *   2. 聊天没有做 / 说 / 导演：输入不加内层标记，旧存档里带标记的历史在组装时被剥掉，
+ *   2. 对话没有做 / 说 / 导演：输入不加内层标记，旧存档里带标记的历史在组装时被剥掉，
  *      系统提示词也不解释这些标记（模型看不到就不会复述）；
  *   3. 工具默认值与门控：无卡 / 有卡都默认不下发邮件与下单，有卡且用户在本对话显式打开才下发；
  *   4. 侧车离线（GitHub Pages 构建的情形）时定时 / 邮件 / 下单三类都不下发。
@@ -78,7 +78,7 @@ function settingsWith(imageReady) {
     Context.stripKindMarker(legacy.log[1].text) === '[玩家行动] 推门进去');
 }
 
-/* ---------- 2. 聊天没有做 / 说 / 导演 ---------- */
+/* ---------- 2. 对话没有做 / 说 / 导演 ---------- */
 
 {
   const sys = Context.systemForMode('chat');
@@ -97,7 +97,7 @@ function settingsWith(imageReady) {
   H.check('组装历史：旧（说）/（导演）内层标记被剥掉，正文保留',
     text.indexOf('（说）') < 0 && text.indexOf('（导演）') < 0
       && text.indexOf('你好') >= 0 && text.indexOf('窗外开始下雨') >= 0, text.slice(0, 120));
-  H.check('剧情模式仍带标记说明（合并只动聊天）',
+  H.check('剧情模式仍带标记说明（合并只动对话）',
     Context.systemForMode('choice').indexOf('（做）') >= 0);
 }
 
@@ -187,12 +187,12 @@ const SIDE_EFFECTS = ['schedule_once', 'email_propose', 'payment_propose'];
 }
 
 {
-  // 聊天默认态：Prefs.effective 解析出的开关里四类「测试中」为关、记忆为开
+  // 对话默认态：Prefs.effective 解析出的开关里四类「测试中」为关、记忆为开
   //（「没有工具就不带 tools 字段」在 ctxusage-test.js 第 6 节守）
   const chat = Prefs.effective(settingsWith(true), newStory('chat', { characterCard: CARD }), 'tools');
-  H.check('聊天默认态：解析出的开关里四类「测试中」为关、记忆为开',
+  H.check('对话默认态：解析出的开关里四类「测试中」为关、记忆为开',
     chat.image === false && chat.schedule === false && chat.email === false && chat.payment === false
       && chat.memory === true, JSON.stringify(chat));
 }
 
-H.finish('聊天模式门禁');
+H.finish('对话模式门禁');

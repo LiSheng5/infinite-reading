@@ -295,7 +295,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
           if (name === 'recall_recent_plot') wantPlot = true;
         }
       },
-      // 画师构思 / 生图不写全局 chatAbortCtrl——「停止」只管聊天回合，后台作画不受它中断
+      // 画师构思 / 生图不写全局 chatAbortCtrl——「停止」只管对话回合，后台作画不受它中断
       //（超时沿用适配器自己的）。但作画队列自己有取消信号（q.cancel / 队列超时），它能中断构思，
       // 否则一个挂死的对话请求照样堵住整条作画队列。这里把队列信号接到这条请求的 controller 上。
       onAborter(ctrl) {

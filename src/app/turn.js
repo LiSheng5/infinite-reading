@@ -33,7 +33,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       };
     }
     // chat：纯文本契约——正文本身就是回复，不做「像 JSON 却坏了」的判错，
-    // 否则正文里出现一个「{」就会被误判成坏包（聊天已不再要求模型输出 JSON）
+    // 否则正文里出现一个「{」就会被误判成坏包（对话已不再要求模型输出 JSON）
     if (S.story && S.story.mode === 'chat') {
       return { narration: text, choices: [], scene_change: false, scene_summary: '', world: null, tool_calls: [], plainText: true };
     }
@@ -673,7 +673,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
    * 渲染按序号只落最新一次——update 回调晚一帧，旧回调绝不能把旧分支闪回来
    * （数据已先行切走，渲染幂等读当前状态，最终态由最新一次渲染决定）。 */
   const SWAP_NAME = 'sibling';   // 与 TRANSITIONS.sibling 同名：验收按名字认这一对快照
-  const SWAP_PX = 24;            // 与旧 WAAPI 同量级：聊天内容区按方向横向滑入，不是滑屏
+  const SWAP_PX = 24;            // 与旧 WAAPI 同量级：对话内容区按方向横向滑入，不是滑屏
   let swapSeq = 0;
   let swapNameEl = null;
   let swapShiftAnim = null;
@@ -700,7 +700,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
 
   /* rich 的方向性位移段（WAAPI 只动 transform，不新增 @keyframes——加一条要同步
    * src/core/motion.ts 与两份 eval 测试）：VT 路径挂在新快照伪元素上
-   * （与切屏 shiftNewSnapshot 同款）；降级路径直接动聊天盒（旧 WAAPI 的位移段）。 */
+   * （与切屏 shiftNewSnapshot 同款）；降级路径直接动对话盒（旧 WAAPI 的位移段）。 */
   function playSwapShift(dir, ms, target, pseudo) {
     if (!(ms > 0) || !target || typeof target.animate !== 'function') return;
     cancelSwapShift();

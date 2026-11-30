@@ -2,7 +2,7 @@
  *
  * src/app/render.js 的 renderChat / renderThumbs 经 ReadScreen 把视图模型推进来
  *（src/app/readmodel.js 同口径构建），组件只负责按旧 DOM 结构渲染：
- *   chat —— 聊天流 + 选项态：每次 renderChat 推数据；消息流按条目 key 做 keyed 更新
+ *   chat —— 对话流 + 选项态：每次 renderChat 推数据；消息流按条目 key 做 keyed 更新
  *          （key = log 条目对象身份，readmodel 的 WeakMap 发号）——旧气泡跨
  *          renderChat 常驻，不再像旧 chat-scroll.innerHTML='' 那样整条销毁重建（内联图
  *          不重新解码、入场动画不重放），思考链开合态随条目保留；
@@ -20,7 +20,7 @@ export const read = $state({
   chat: {
     entries: [],      // [entryModel]（src/app/readmodel.js，每项带稳定 key）
     openingHint: false,
-    agentIntro: false,   // 聊天空对话引导（只依赖无卡 + log.length === 0，不存状态）
+    agentIntro: false,   // 空对话引导（只依赖无卡 + log.length === 0，不存状态）
     agentIntroDesc: '',  // 引导首行的模式说明（读 A.MODE_ENTRY.chat.desc，与剧情开局页共用一份文案表）
     agentChips: [],      // [{ id, label, prompt, enabled, why, fixGroup }]（readmodel 同构）
     agentIntroText: [],  // 引导文案行（只列判定为可用的能力）
@@ -53,7 +53,7 @@ export function setThumbs(model) {
 }
 
 /* 输入卡的两个动态区（附件条 / 模型抽屉）：由 src/app/composer.js 推。
- * 同样 flushSync——推完立即可读 DOM（附件条高度变化后要贴底滚动聊天区）。 */
+ * 同样 flushSync——推完立即可读 DOM（附件条高度变化后要贴底滚动对话区）。 */
 export function setAttachments(list) {
   flushSync(() => { read.attachments = list; });
 }

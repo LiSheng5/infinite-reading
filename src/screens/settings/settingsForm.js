@@ -584,7 +584,7 @@ export const GROUPS = [
         nodes: [
           { k: 'row', items: [
             { k: 'check', id: 's-profile-choice', text: '剧情' },
-            { k: 'check', id: 's-profile-chat', text: '聊天' },
+            { k: 'check', id: 's-profile-chat', text: '对话' },
             { k: 'btn', id: 'btn-profile-all', text: '全部开启', cls: 'ui-btn mini' },
             { k: 'btn', id: 'btn-profile-none', text: '全部关闭', cls: 'ui-btn mini' },
           ] },
@@ -645,13 +645,13 @@ export const GROUPS = [
             ] },
           ] },
           { k: 'grid2', items: [
-            { k: 'select', id: 's-ui-font', label: '字号默认（剧情 / 聊天）', options: [
+            { k: 'select', id: 's-ui-font', label: '字号默认（剧情 / 对话）', options: [
               ['sm', FONT_LABELS.sm], ['md', FONT_LABELS.md], ['lg', FONT_LABELS.lg],
             ] },
-            { k: 'select', id: 's-ui-width', label: '内容宽度默认（剧情 / 聊天）', options: [
+            { k: 'select', id: 's-ui-width', label: '内容宽度默认（剧情 / 对话）', options: [
               ['narrow', WIDTH_LABELS.narrow], ['standard', WIDTH_LABELS.standard], ['wide', WIDTH_LABELS.wide],
             ] },
-            { k: 'select', id: 's-ui-density', label: '密度默认（剧情 / 聊天）', options: [
+            { k: 'select', id: 's-ui-density', label: '密度默认（剧情 / 对话）', options: [
               ['compact', DENSITY_LABELS.compact], ['standard', DENSITY_LABELS.standard],
             ] },
           ] },

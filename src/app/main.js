@@ -2,8 +2,8 @@
  * src/app/main.js —— 组合根：事件绑定 + 启动（唯一的界面入口）
  *
  * 结构：
- *  开始页（应用入口）→ 新故事（选模式 → 剧情走向导 / 聊天直接开聊）
- *  → 阅读页（聊天记录 : 画面双栏）→ AI1 回合（上下文走 Context，与评测同源）
+ *  开始页（应用入口）→ 新故事（选模式 → 剧情走向导 / 对话直接开聊）
+ *  → 阅读页（对话记录 : 画面双栏）→ AI1 回合（上下文走 Context，与评测同源）
  *  → 画师子代理 + 生图→ 书记员 / 压缩→ 存档点 / 导出导入
  * 存档：统一走 Store（schema v3）；缩略图随存档，原图以 Blob 存 IndexedDB。
  */
@@ -287,7 +287,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     $('#btn-save-world').onclick = A.saveWorldFromForm;
     $('#btn-inject-memory').onclick = A.toggleInjectMemory;
 
-    // —— 角色卡（聊天设置的添加 / 编辑 / 移除；移除在 cards.js 里二次确认）——
+    // —— 角色卡（对话设置的添加 / 编辑 / 移除；移除在 cards.js 里二次确认）——
     $('#btn-add-card').onclick = () => { if (!S.story) { toast(A.UI_COPY.needStory); return; } A.openCardEditor({ mode: 'new' }); };
     $('#btn-edit-card').onclick = () => { if (!S.story) { toast(A.UI_COPY.needStory); return; } A.openCardEditor({ mode: 'edit' }); };
     $('#btn-remove-card').onclick = () => A.removeCardFromStory();
@@ -359,7 +359,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if (featPay) featPay.onclick = A.openPaymentModal;
     const featSched = $('#btn-feat-schedule');
     if (featSched) featSched.onclick = () => {
-      if (!A.featuresAllowed()) { toast('剧情模式里没有定时主动：切到聊天模式再用', true); return; }
+      if (!A.featuresAllowed()) { toast('剧情模式里没有定时主动：切到对话模式再用', true); return; }
       openModal('modal-settings');
       A.initSettingsNav();
       if (A.sidecarReady()) A.loadFeatureConfig();
@@ -458,8 +458,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
     if (toastClose) toastClose.onclick = hideToast;
 
     // 断网 / 恢复：只是提示，绝不排队、不补发（离线是「这次点了不算」）
-    window.addEventListener('offline', () => toast('已断网：聊天与作画暂时用不了，已存的故事照常能看。联网后重新点一次即可（离线期间不会排队、不会事后偷偷扣额度）。', true, true));
-    window.addEventListener('online', () => toast('网络回来了：可以继续聊、继续作画。', false, true));
+    window.addEventListener('offline', () => toast('已断网：对话与作画暂时用不了，已存的故事照常能看。联网后重新点一次即可（离线期间不会排队、不会事后偷偷扣额度）。', true, true));
+    window.addEventListener('online', () => toast('网络回来了：可以继续对话、继续作画。', false, true));
 
     // 退出即自动存档；页面不可见时暂停循环动画（html[data-paused]）
     window.addEventListener('beforeunload', () => { if (S.story) saveAll(); });

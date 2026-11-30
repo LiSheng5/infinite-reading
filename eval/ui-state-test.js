@@ -9,9 +9,9 @@
  *      绕开 closeModal 会让弹窗栈残留、aria-hidden 不设、焦点不还原；
  *   3. 静态回归：布局写回之后走 commitUi() 落盘（命中 story.prefs.ui 的键只
  *      persistSettings 等于没存），退出沉浸回到进入前的布局而不是一律 auto；
- *   4. 静态回归：覆盖层背景 inert + aria-hidden、聊天图与缩略图
+ *   4. 静态回归：覆盖层背景 inert + aria-hidden、对话图与缩略图
  *      可键盘触发、本对话设置面板的滚动快照不被 $effect 读成依赖、<html> 静态 data-motion="rich"；
- *   5. 静态回归：聊天流按条目 key 做 keyed 更新（不再 {#key} 整条销毁重建），
+ *   5. 静态回归：对话流按条目 key 做 keyed 更新（不再 {#key} 整条销毁重建），
  *      每个条目模型带 readmodel 发的稳定 key，流式空壳回填幂等；
  *   6. 静态回归：弹窗外壳（头 / 身 / 脚 + 关闭）全站只有 ModalCard 一份，设置页复用，
  *      外壳不再是一个 Svelte 组件（modalHost 直接建 display:contents 层容器）；
@@ -188,8 +188,8 @@ async function main() {
     if (uiOn) {
       const fn = new Function('story', uiOn[1]);
       eq(fn({ mode: 'choice' }), true, 'branchUiOn：剧情模式为真');
-      eq(fn({ mode: 'chat' }), false, 'branchUiOn：聊天模式为假');
-      eq(fn({ mode: 'chat', characterCard: { name: '沈砚' } }), false, 'branchUiOn：有卡聊天同样为假');
+      eq(fn({ mode: 'chat' }), false, 'branchUiOn：对话模式为假');
+      eq(fn({ mode: 'chat', characterCard: { name: '沈砚' } }), false, 'branchUiOn：有卡对话同样为假');
       eq(fn(null), false, 'branchUiOn：没有故事为假');
     }
     ok(/A\.reg\(\{[\s\S]*?branchUiOn/.test(branch), 'branchUiOn 已登记进 A');
@@ -199,7 +199,7 @@ async function main() {
     ok(stripComments(read('src/app/main.js')).indexOf('A.branchUiOn(') >= 0,
       'HUD「分支」入口走 A.branchUiOn');
 
-    /* 聊天图 / 缩略图带 onclick 的同时必须可聚焦、可键盘触发 */
+    /* 对话图 / 缩略图带 onclick 的同时必须可聚焦、可键盘触发 */
     const imgs = [];
     for (const rel of ['src/screens/read/ChatBubble.svelte', 'src/screens/read/ReadScreen.svelte']) {
       // 到自闭合的 /> 为止（属性值里有 => 箭头，不能用 [^>]* 截断）
@@ -210,7 +210,7 @@ async function main() {
         if (bad) imgs.push(rel + ' → ' + tag.slice(0, 80));
       }
     }
-    ok(imgs.length === 0, '聊天图 / 缩略图：role + tabindex + onkeydown 齐全' + (imgs.length ? '：' + imgs.join(' | ') : ''));
+    ok(imgs.length === 0, '对话图 / 缩略图：role + tabindex + onkeydown 齐全' + (imgs.length ? '：' + imgs.join(' | ') : ''));
     const a11y = stripComments(read('src/ui/a11y.js'));
     ok(/Enter/.test(a11y) && /' '/.test(a11y) && /preventDefault\(\)/.test(a11y),
       'a11y.js 的 onActivate 认 Enter / Space 并拦掉 Space 的滚动');
@@ -234,8 +234,8 @@ async function main() {
       'store 不再写动效档位镜像');
   }
 
-  /* ---------------- 5. 聊天流 keyed 更新 ---------------- */
-  console.log('[5] 聊天流 keyed 更新，不整条重建');
+  /* ---------------- 5. 对话流 keyed 更新 ---------------- */
+  console.log('[5] 对话流 keyed 更新，不整条重建');
   {
     const readScreen = stripComments(read('src/screens/read/ReadScreen.svelte'));
     ok(!/\{#key/.test(readScreen), 'ReadScreen 不再用 {#key} 整体重建消息流');

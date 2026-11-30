@@ -1,5 +1,5 @@
 <script>
- /* ChatBubble.svelte —— 聊天流一条消息（src/app/readmodel.js 的视图模型同构）
+ /* ChatBubble.svelte —— 对话流一条消息（src/app/readmodel.js 的视图模型同构）
    * 按 entry.kind 分派：process / text / image / video / agent / proposal；
    * DOM 与迁移前各子渲染器（textBubble / toolNoteBubble / imageRowBubble / inlineImageBubble /
    * videoBubble / agentBubble / proposalBubble）逐节点同结构——类名、title、aria 全保留。
@@ -55,7 +55,7 @@
 <!-- 场景标记行：56px 缩略图 + alt（点击 = 舞台选中）；「工作台」悬停才出现 -->
 <div class="bubble bubble-image">{#if e.src}<img src={e.src} alt={e.alt} title="在右侧舞台看这张" role="button" tabindex="0" onclick={selectScene} onkeydown={onActivate(selectScene)} />{/if}<div class="img-alt-row"><span class="img-alt" title="点击在右侧舞台查看" onclick={selectScene}>{e.cap}</span><button class="ui-btn mini" type="button" title="看 / 改完整 prompt、跟画师说着改、按此重画" onclick={openWorkbench}>工作台</button></div></div>
 {:else if e.kind === 'image'}
-<!-- chat 内联图：图直接排在聊天流里，点开是灯箱 -->
+<!-- chat 内联图：图直接排在对话流里，点开是灯箱 -->
 <div class="bubble bubble-image bubble-image-inline">{#if e.src}<img src={e.src} alt={e.alt} loading="lazy" role="button" tabindex="0" onclick={openLightbox} onkeydown={onActivate(openLightbox)} />{/if}<div class="img-alt" onclick={openLightbox}>{e.cap}</div></div>
 {:else if e.kind === 'video'}
 <!-- 视频：封面 + alt + ▶，点一下在舞台选中；无 videoId 只有外链时给降级入口 -->

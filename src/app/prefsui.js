@@ -665,7 +665,7 @@ import { A, renderChat, saveAll, toast } from './core.js';
       return s;
     }, '双击分隔条恢复 1:1。'));
     box.appendChild(prefRow('ui.imageCollapsed', '舞台', () => chk(
-      '收起画面（聊天占满）',
+      '收起画面（对话占满）',
       Prefs.effective(S.settings, S.story, 'ui').imageCollapsed,
       (v) => { setPref('ui.imageCollapsed', v); saveAll(); renderStoryPrefs(); A.applyLayout(); },
       'p-image-collapsed',
@@ -703,10 +703,10 @@ import { A, renderChat, saveAll, toast } from './core.js';
     }
     const mode = S.story.mode || 'choice';
     const visible = Prefs.visibleFor(mode);
-    const modeLabel = { choice: '剧情', chat: '聊天' }[mode] || '剧情';
+    const modeLabel = { choice: '剧情', chat: '对话' }[mode] || '剧情';
     const head = document.createElement('p');
     head.className = 'hint';
-    head.textContent = '当前对话：' + modeLabel + '模式 · 《' + (S.story.title || '未命名') + '》';
+    head.textContent = '当前模式：' + modeLabel + ' · 《' + (S.story.title || '未命名') + '》';
     body.appendChild(head);
 
     if (visible.has('model')) body.appendChild(modelRow());

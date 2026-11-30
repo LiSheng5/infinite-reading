@@ -135,7 +135,7 @@ function checkHeuristic(story) {
 
 /* ----------  角色卡 + 用户画像校验 ----------
  * 角色卡：自造一张 V2（tEXt `chara`）与一张 V3（iTXt `ccv3`）PNG，验证解析 / 字段映射 / 世界卡对接 / CRC 护栏；
- *        再验带卡聊天组装带卡与关系、choice 组装不带（不涨常驻预算）。
+ *        再验带卡对话组装带卡与关系、choice 组装不带（不涨常驻预算）。
  * 画像：按需求注入 Top-N + 一行摘要、条数 / 长度封顶、开关语义、合并去重、离线本地提取。
  * PNG 的 CRC 用评测里独立实现（表驱动），避免和被测解析器共用同一份代码。 */
 
@@ -230,11 +230,11 @@ function checkCardProfile() {
     !RoleCard.parsePNG(bad) && !RoleCard.parsePNG(Buffer.from('not a png at all')) && !RoleCard.parsePNG(null),
     'ok');
 
-  /* —— 带卡聊天组装：角色卡 + 关系常驻，choice 不带 —— */
+  /* —— 带卡对话组装：角色卡 + 关系常驻，choice 不带 —— */
   const storyCard = Store.newStory({ mode: 'chat', premise: '角色扮演：沈砚', characterCard: card2 });
   Context.mergeWorld(storyCard.world, { relationship: { stage: '初次见面', bonds: ['旧书店的雨天'], notes: '彼此都在试探' } });
   const cardText = Context.messagesToText(Context.assembleAI1(storyCard, '你这里有什么书？'));
-  push('带卡聊天组装：角色卡 + 示例对话进系统提示词（关系块不再常驻）',
+  push('带卡对话组装：角色卡 + 示例对话进系统提示词（关系块不再常驻）',
     cardText.indexOf('[角色卡]') !== -1 && cardText.indexOf('性格：冷淡、话少') !== -1
       && cardText.indexOf('口吻') !== -1 && cardText.indexOf('[你们的关系]') === -1,
     'ok');
@@ -243,7 +243,7 @@ function checkCardProfile() {
     Context.messagesToText(Context.assembleAI1(storyCard, '继续', { forceInject: true })).indexOf('[你们的关系]') !== -1
       && cardText.indexOf('旧书店的雨天') === -1,
     'ok');
-  push('带卡聊天：历史里的旧（做）/（说）/（导演）内层标记被剥掉',
+  push('带卡对话：历史里的旧（做）/（说）/（导演）内层标记被剥掉',
     (() => {
       const st = Store.newStory({ mode: 'chat', characterCard: card2 });
       st.messages.push(
@@ -334,7 +334,7 @@ function checkCardProfile() {
   push('中文键契约：人物 / 地点 / 时间 / 伏笔 → world（下游链路不用改）',
     cn && cn.world && cn.world.place === '便利店' && cn.world.time === '凌晨三点'
       && cn.world.threads[0] === '挑便宜的就走' && cn.world.characters[0].name === '周叙', 'ok');
-  push('中文键契约：英文键回包（聊天 / 旧存档）原样透传',
+  push('中文键契约：英文键回包（对话 / 旧存档）原样透传',
     Context.normalizeAIReply({ narration: 'x', choices: [] }).narration === 'x', 'ok');
 
   const storyCn = Store.newStory({ mode: 'choice', premise: 'x' });

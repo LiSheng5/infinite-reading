@@ -1,5 +1,5 @@
 <script>
- /* AgentIntro.svelte —— 聊天空对话（无卡且无历史）的「能做什么」引导（readmodel 的 agentIntro / agentChips 同构）
+ /* AgentIntro.svelte —— 空对话（无卡且无历史）的「能做什么」引导（readmodel 的 agentIntro / agentChips 同构）
    * 第一行是模式说明（readmodel 取 A.MODE_ENTRY.chat.desc，与剧情的开局页共用一份文案表），
    * 之后才是「能帮你……」的能力清单——只列判定为可用的能力。
    * 发出第一条消息后 readmodel 不再给 agentIntro，这块自然消失（只依赖 log.length === 0，不存状态）。

@@ -9,7 +9,7 @@
  *   - api() 自动带 Bearer token、401 抛结构化错误码；
  *   - configure() 改端口要反映到请求 URL；
  *   - Node 下没有 EventSource 时 startSSE() 不能抛错（纯前端降级友好）；
- *   - Context：工具门控 / 聊天与剧情的系统提示 / stripKindMarker / request_image 变体
+ *   - Context：工具门控 / 对话与剧情的系统提示 / stripKindMarker / request_image 变体
  *     （行为细节在 chat-mode-test 与 ctxusage-test，这里守前端拼装侧不漂移）。
  *
  * 用法：node eval/frontend-smoke.js
@@ -110,7 +110,7 @@ async function main() {
   check('start()：离线时返回 false 且状态为 offline', startOk === false && S.status().online === false);
   S.stop();
 
-  /* 7. 工具门控：调度工具只在聊天 + 后端已开启调度时下发 */
+  /* 7. 工具门控：调度工具只在对话 + 后端已开启调度时下发 */
   const Ctx = core('context').Context;
   const namesOf = list => list.map(t => t.function.name);
   if (!Ctx) {
@@ -120,25 +120,25 @@ async function main() {
     const chatOn = namesOf(Ctx.toolsForMode('chat', { schedule: true }));
     const chatOff = namesOf(Ctx.toolsForMode('chat', { schedule: false }));
     check('门控：剧情模式不追加调度工具', choiceNames.indexOf('schedule_once') < 0, choiceNames.join(','));
-    check('门控：聊天 + 调度开启 → 下发 5 个调度工具',
+    check('门控：对话 + 调度开启 → 下发 5 个调度工具',
       chatOn.indexOf('schedule_once') >= 0 && chatOn.indexOf('cancel_trigger') >= 0, chatOn.join(','));
     check('门控：后端没开调度 → 不下发调度工具', chatOff.indexOf('schedule_once') < 0);
     check('门控：旧值 rp 兜底与 chat 同清单（读档归一后不会再出现）',
       namesOf(Ctx.toolsForMode('rp', { schedule: true })).join(',') === chatOn.join(','));
-    check('门控：聊天仍有 request_image / update_memory',
+    check('门控：对话仍有 request_image / update_memory',
       chatOn.indexOf('request_image') >= 0 && chatOn.indexOf('update_memory') >= 0, chatOn.join(','));
     check('isScheduleTool 判定正确',
       Ctx.isScheduleTool('schedule_once') === true && Ctx.isScheduleTool('request_image') === false);
     check('调度工具共 5 个', Ctx.TOOL_NAMES_SCHEDULE.length === 5, Ctx.TOOL_NAMES_SCHEDULE.join(','));
     check('工具总量仍受每轮上限约束（常量存在）', Ctx.MAX_TOOL_CALLS_PER_TURN === 2);
 
-    // request_image 变体分流：聊天直出（prompt 必填）；choice 已无此工具
+    // request_image 变体分流：对话直出（prompt 必填）；choice 已无此工具
     const toolOf = (list, name) => list.filter(t => t.function.name === name)[0];
     const imgOf = mode => toolOf(Ctx.toolsForMode(mode, { schedule: false }), 'request_image');
     const chImg = imgOf('chat'), chChoiceImg = imgOf('choice');
     const propsOf = t => ((t && t.function.parameters) || {}).properties || {};
     const reqOf = t => ((t && t.function.parameters) || {}).required || [];
-    check('request_image：聊天是直出变体（含 prompt 且必填）',
+    check('request_image：对话是直出变体（含 prompt 且必填）',
       !!chImg && !!propsOf(chImg).prompt && reqOf(chImg).indexOf('prompt') >= 0,
       JSON.stringify(Object.keys(propsOf(chImg))));
     check('request_image：剧情模式没有这个工具（作画只能点按钮）', !chChoiceImg, choiceNames.join(','));
@@ -150,16 +150,16 @@ async function main() {
       && Ctx.toolPolicyText(Ctx.toolNamesForMode('chat', {})).indexOf('request_image') >= 0, 'ok');
     check('剧情系统提示词不再出现「请画师作画 / 供画师作画参考」措辞',
       Ctx.systemForMode('choice').indexOf('请画师') < 0 && Ctx.systemForMode('choice').indexOf('画师作画') < 0, 'ok');
-    /* 7b. 聊天工具集 / 系统提示 / stripKindMarker（增补） */
+    /* 7b. 对话工具集 / 系统提示 / stripKindMarker（增补） */
     const all = { schedule: true, email: true, payment: true };
     const chatAll = namesOf(Ctx.toolsForMode('chat', all));
     const choiceAll = namesOf(Ctx.toolsForMode('choice', all));
     const chatNone = namesOf(Ctx.toolsForMode('chat', { schedule: false, email: false, payment: false }));
-    check('门控：聊天 + email/payment 开启 → 含 email_propose / payment_propose',
+    check('门控：对话 + email/payment 开启 → 含 email_propose / payment_propose',
       chatAll.indexOf('email_propose') >= 0 && chatAll.indexOf('payment_propose') >= 0, chatAll.join(','));
     check('门控：choice 即便传了 true 也不下发邮件 / 下单工具',
       choiceAll.indexOf('email_propose') < 0 && choiceAll.indexOf('payment_propose') < 0, choiceAll.join(','));
-    check('门控：聊天但标志为假 → 不含邮件 / 下单工具',
+    check('门控：对话但标志为假 → 不含邮件 / 下单工具',
       chatNone.indexOf('email_propose') < 0 && chatNone.indexOf('payment_propose') < 0, chatNone.join(','));
     check('isScheduleTool(email_propose) === false / isProposalTool(email_propose) === true',
       Ctx.isScheduleTool('email_propose') === false && Ctx.isProposalTool('email_propose') === true

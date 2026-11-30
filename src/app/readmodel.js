@@ -133,7 +133,7 @@ import { A } from './core.js';
     };
   }
 
-  // 视频：聊天流里 56px 封面 + alt + ▶，点一下在舞台选中（同图片行）
+  // 视频：对话流里 56px 封面 + alt + ▶，点一下在舞台选中（同图片行）
   function videoModel(e) {
     return {
       kind: 'video',
@@ -230,7 +230,7 @@ import { A } from './core.js';
     return m;
   }
 
-  /* ================= 聊天空对话引导（新对话「能做什么」） =================
+  /* ================= 空对话引导（新对话「能做什么」） =================
    * 还没有任何消息时显示一块引导；发出第一条消息后永久消失（只依赖 log.length === 0，不存状态）。
    * chips 的「启用」复用工具注入判定（round.js 的 toolInjection）：启用 ⇔ 对应工具这回合会被注入，
    * 判定不写第二套；未启用项仍显示（「未启用 ›」），why 是给用户看的未启用原因。
@@ -512,7 +512,7 @@ import { A } from './core.js';
     // 剧情模式空档：不自动跑开场，显示「开始第一幕」按钮
     m.openingHint = !S.busy && !S.live && story.mode === 'choice' && !log.length;
 
-    // 聊天空对话（无卡且无历史）：还没发过消息时给「能做什么」引导（发出第一条消息后 log 非空，自然消失）
+    // 空对话（无卡且无历史）：还没发过消息时给「能做什么」引导（发出第一条消息后 log 非空，自然消失）
     // 有卡时开场白已在进场时写进日志，这里不再出引导
     m.agentIntro = !S.busy && !S.live && story.mode === 'chat' && !story.characterCard && !log.length;
     if (m.agentIntro) {

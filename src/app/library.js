@@ -316,7 +316,7 @@ import { A, saveAll, toast } from './core.js';
   }
 
   // 开始页两模式：两张卡即两个开局入口，点哪张就按哪种模式开局（没有单独的开始按钮）
-  //   剧情 = 开局设定向导（与书架「新建」同一入口，不再有预设剧情）；聊天 = 直接开聊（角色卡可选，之后再加）
+  //   剧情 = 开局设定向导（与书架「新建」同一入口，不再有预设剧情）；对话 = 直接开聊（角色卡可选，之后再加）
   function startFromStart(mode) {
     const m = (mode === 'chat') ? 'chat' : 'choice';
     if (m === 'choice') A.openWizard(null);
@@ -361,7 +361,7 @@ import { A, saveAll, toast } from './core.js';
         });
         continue;
       }
-      // 带上 scene id：别人导入时才能把「图片」和聊天记录里的图片气泡对上号
+      // 带上 scene id：别人导入时才能把「图片」和对话记录里的图片气泡对上号
       const im = { id: s.id, alt: s.alt || '', prompt: s.prompt || '', promptRaw: s.promptRaw || '', thumb: s.thumb || null };
       if (s.aspect) im.aspect = s.aspect;
       if (s.width) im.width = s.width;

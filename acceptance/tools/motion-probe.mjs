@@ -411,7 +411,7 @@ const ACTION_RUNNERS = {
   async sibling({ page, step, shot }) {
     await ensureGame(page);
     const nav = page.locator('#chat-scroll .version-nav').first();
-    if (!(await nav.count())) throw new Error('聊天流里没有分支导航（‹ n/m ›），切兄弟测不了');
+    if (!(await nav.count())) throw new Error('对话流里没有分支导航（‹ n/m ›），切兄弟测不了');
     // Svelte 重写后按钮走组件库的 ui-btn mini，按 button 取不绑死 class
     const btns = nav.locator('button');
     if ((await btns.count()) < 2) throw new Error('分支导航按钮不足 2 个');
