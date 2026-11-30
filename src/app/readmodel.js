@@ -313,7 +313,9 @@ import { A } from './core.js';
       const built = A.buildAssembleOpts('', { dry: true });   // playerAction 空串 = 下一轮基线
       key = usageMemoKey(story, A.treeHeadNodeId(), built.asmOpts);
       if (lastUsageView && lastUsageView.memoKey === key) return lastUsageView;
-      u = describeContextUsageCached(key, story, built.asmOpts);
+      // toolDefs = 本轮真下发的工具 schema（关工具时为空，估算里就不加那 500~720）
+      u = describeContextUsageCached(key, story,
+        Object.assign({}, built.asmOpts, { toolDefs: built.toolsOn ? built.tools : null }));
     } catch (e) {
       // 算不出来：界面显示「—」，原因走 reportBackgroundFailure 留 console（不弹 toast、不空 catch）
       if (lastUsageView && lastUsageView.error && lastUsageView.memoKey === key) return lastUsageView;
@@ -328,6 +330,18 @@ import { A } from './core.js';
     const pct = known ? Math.round(u.ratio * 100) : 0;
     // 读屏与提示文案的百分比说法：和面板同一个口径（不到 0.1% 就说「不到 0.1%」）
     const pctSay = (u.ratio * 100 < 0.1) ? '不到 0.1%' : ('约 ' + pct + '%');
+    /* 图例每行的数字：**占窗口的百分比**（和抬头同一个分母，三行相加 ≈ 抬头，不会出现第二个 100%）。
+     * 精度跟着数量级走：≥10% 整数、≥1% 一位、≥0.1% 两位、更小三位——1M 窗口下 243 token 是 0.024%，
+     * 只给一位会显示 0.0%，看着像没算。容量未知时百分比没有意义，写「—」（不拿 token 充数）。 */
+    const fmtShare = (n) => {
+      if (!known) return '—';
+      const p = (n / u.window) * 100;
+      if (p >= 10) return Math.round(p) + '%';
+      if (p >= 1) return (Math.round(p * 10) / 10) + '%';
+      if (p >= 0.1) return (Math.round(p * 100) / 100) + '%';
+      if (p >= 0.001) return (Math.round(p * 1000) / 1000) + '%';
+      return p > 0 ? '<0.001%' : '0%';
+    };
     const view = {
       memoKey: key,
       error: false,
@@ -368,14 +382,14 @@ import { A } from './core.js';
           width: u.window > 0 ? Math.min(100, l.tokens / u.window * 100) : 0,
         }))
         : [],
-      /* 图例报**绝对 token**，不报百分比。原来按「占已用」给百分比，各层必然加起来 100%，
-       * 抬头却写着「已用 0.1%」——两个 100% 同时出现在一块面板里，谁也读不通；
-       * 改按「占窗口」给，1M 窗口下每层只剩 0.0x%，同样读不出东西。图例只回答
-       * 「各层各占多少 token」，百分比只留抬头那一个（占窗口）。
+      /* 图例每一行报**占窗口的百分比**（和抬头同一个分母，所以三行相加 ≈ 抬头那个数，
+       * 不会再冒出第二个 100%）。精度跟着数量级走：1M 窗口下 243 token 是 0.024%，
+       * 固定一位小数会显示 0.0%（看着像没算），所以小数值给到三位。
+       * 容量未知时百分比没有意义，直接写「—」（不拿 token 充数）。
        * share 只用来画每行那截细条（相对已用的比例，恒定加满），不当数字显示。
        *
        * 分组（3 行封顶，不再按 core 的 6 层平铺）：
-       *   系统与工具 = system + tools（tools 缩进成「其中工具说明」子项）
+       *   系统与工具 = system + tools（tools 缩进成「其中工具说明」子项，含 schema 那 500~720）
        *   常驻设定   = persistent
        *   对话消息   = history + user + summary（summary 缩进成「其中前情摘要」子项，压缩过才有；
        *                它排在历史消息之前，但语义上就是「被摘要顶掉的旧对话」，算在这一组里）
@@ -389,9 +403,9 @@ import { A } from './core.js';
         const row = (key, label, n, sub) => ({
           key: key,
           label: label,
-          tokens: fmtNum(n),
+          value: fmtShare(n),
           share: share(n),
-          sub: sub ? { key: sub.key, label: sub.label, tokens: fmtNum(sub.tokens), share: share(sub.tokens) } : null,
+          sub: sub ? { key: sub.key, label: sub.label, value: fmtShare(sub.tokens), share: share(sub.tokens) } : null,
         });
         const out = [];
         const core = tk('system') + tk('tools');

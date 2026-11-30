@@ -1903,6 +1903,21 @@
     return estimateTokens(messagesToText(messages));
   }
 
+  /* 工具 schema 的 token 成本：body.tools 那段 JSON 不经过 messages，估算必须单独加，
+   * 否则「关掉工具能省多少」会被低估 500~720（3~4 个工具的 schema 就这个量级）。
+   * 只在真的下发工具时才有开销（调用方传 toolsOn ? tools : null）；空数组 / null = 0。
+   * 用与 messages 同一个估算器（中文 1 字、ASCII 4 字符 ≈ 1 token），口径不另起一套。 */
+  function toolSchemaTokens(tools) {
+    if (!Array.isArray(tools) || !tools.length) return 0;
+    try { return estimateTokens(JSON.stringify(tools)); } catch (_) { return 0; }
+  }
+
+  /* 一次请求的真实估算 = messages + 工具 schema。面板读数与「发送前是否压缩」都调这里，
+   * 两边不会一边算 schema 一边不算。 */
+  function estimateRequestTokens(messages, tools) {
+    return estimateTokensOf(messages) + toolSchemaTokens(tools);
+  }
+
   function estimateContextTokens(story, playerAction, opts?: AssembleOpts) {
     return estimateTokensOf(assembleAI1(story, playerAction, opts));
   }
@@ -2049,7 +2064,8 @@
     topThreads, worldCardText, mergeWorld, localScribe,
     sceneSlot, localSummarize, mergeSummaries, compressThreshold, planCompression, trimSummaries, compressStory,
     applyScribeResult,
-    assembleAI1, messagesToText, estimateContextTokens, estimateTokensOf, attachToLastUser,
+    assembleAI1, messagesToText, estimateContextTokens, estimateTokensOf,
+    toolSchemaTokens, estimateRequestTokens, attachToLastUser,
     slimReply, narrationEntry, assistantEntry, toolSummary, absorbToolCalls,
   };
   export { Context };

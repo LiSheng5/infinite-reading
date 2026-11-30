@@ -193,23 +193,23 @@
                 {/if}
                 {#if u.layers.length}
                   <!-- 图例：3 行封顶（系统与工具 / 常驻设定 / 对话消息），子项缩进在父行下面。
-                       数字是 token 不是百分比（见 readmodel 的口径说明）；细条只表示相对大小。
+                       数字是**占窗口的百分比**（与抬头同分母，三行相加≈抬头）；细条只表示相对大小。
                        没有占用的组已由数据层滤掉；子项（工具说明 / 前情摘要）只在对应层存在时出现 -->
-                  <p class="ctx-legend-title">各层占用（token）</p>
+                  <p class="ctx-legend-title">各层占用</p>
                   <ul class="ctx-legend">
                     {#each u.layers as l (l.key)}
                       <li class="ctx-legend-row">
                         <span class="ctx-dot" data-layer={l.key} aria-hidden="true"></span>
                         <span class="ctx-legend-name">{l.label}</span>
                         <span class="ctx-legend-track" aria-hidden="true"><span class="ctx-legend-fill" data-layer={l.key} style:width={l.share + '%'}></span></span>
-                        <span class="ctx-legend-val">{l.tokens}</span>
+                        <span class="ctx-legend-val">{l.value}</span>
                       </li>
                       {#if l.sub}
                         <li class="ctx-legend-row is-sub">
                           <span class="ctx-dot" data-layer={l.sub.key} aria-hidden="true"></span>
                           <span class="ctx-legend-name">{l.sub.label}</span>
                           <span class="ctx-legend-track" aria-hidden="true"><span class="ctx-legend-fill" data-layer={l.sub.key} style:width={l.sub.share + '%'}></span></span>
-                          <span class="ctx-legend-val">{l.sub.tokens}</span>
+                          <span class="ctx-legend-val">{l.sub.value}</span>
                         </li>
                       {/if}
                       <!-- 有消息没进请求（超出这次能带的条数）时补一行，别让「对话消息」看起来像全都在 -->

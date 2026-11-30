@@ -191,6 +191,26 @@ async function main() {
     }
   }
 
+  /* ---------- 4b. 工具 schema 计入总量（只在真下发时） ---------- */
+  {
+    const st = newStory('chat');
+    const names = ['update_memory'];
+    const defs = [{ type: 'function', function: { name: 'update_memory', description: '记一条', parameters: { type: 'object', properties: {} } } }];
+    const opts = { contextWindow: 128000, tools: names };
+    const a = describeContextUsage(st, opts);
+    const b = describeContextUsage(st, Object.assign({}, opts, { toolDefs: defs }));
+    const schema = Context.toolSchemaTokens(defs);
+    H.check('toolDefs：总量 = messages + schema', schema > 0 && b.tokens === a.tokens + schema, b.tokens - a.tokens);
+    H.check('toolDefs：schema 加进 tools 层，各层之和仍等于整体', (() => {
+      const sum = b.layers.reduce((s, l) => s + l.tokens, 0);
+      const toolA = (a.layers.filter(l => l.key === 'tools')[0] || { tokens: 0 }).tokens;
+      const toolB = (b.layers.filter(l => l.key === 'tools')[0] || { tokens: 0 }).tokens;
+      return sum === b.tokens && toolB === toolA + schema;
+    })(), JSON.stringify(b.layers));
+    H.check('toolDefs 为空数组：不加 schema（关掉工具就是 0）',
+      describeContextUsage(st, Object.assign({}, opts, { toolDefs: [] })).tokens === a.tokens);
+  }
+
   /* ---------- 5. memo ---------- */
   {
     const st = newStory('choice');

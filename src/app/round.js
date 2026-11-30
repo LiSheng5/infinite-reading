@@ -171,7 +171,8 @@ import { A, renderChat, saveAll, toast } from './core.js';
     try {
       const cw = asmOpts.contextWindow;
       if (cw > 0) {
-        const est = Context.estimateTokensOf(messages);
+        // 估算带上工具 schema：body.tools 那段 JSON 也占请求，不算就会晚压 500~720 token
+        const est = Context.estimateRequestTokens(messages, built.toolsOn ? built.tools : null);
         if (est > Context.compressThreshold(cw)) {
           Context.compressStory(S.story, {
             summarize: Context.localSummarize, contextWindow: cw, estimatedTokens: est,

@@ -60,7 +60,11 @@ export function describeContextUsage(story: any, opts?: any): CtxUsage {
   // 同一次组装顺手拿分层区间：trace 只写调用方自己的数组，消息体不夹带私有字段
   const trace: Array<{ layer: string; from: number; to: number }> = [];
   const messages = Context.assembleAI1(story || {}, '', Object.assign({}, o, { trace: trace }));
-  const tokens = Context.estimateTokensOf(messages);
+  /* 工具 schema 不在 messages 里，但它真的占请求（3~4 个工具 ≈ 500~720 token）：
+   * 只在真下发工具时算——o.toolDefs 由调用方从 buildAssembleOpts 的 tools 传进来，
+   * 没开工具 / 没配模型就是空数组，这里自然为 0。不补这一段，总量和「关掉工具能省多少」都会低估。 */
+  const schemaTokens = Context.toolSchemaTokens((o as any).toolDefs);
+  const tokens = Context.estimateTokensOf(messages) + schemaTokens;
   const cw = +o.contextWindow;
   const window = Number.isFinite(cw) && cw > 0 ? cw : 0;
   const threshold = Context.compressThreshold(window);
@@ -79,7 +83,7 @@ export function describeContextUsage(story: any, opts?: any): CtxUsage {
   return {
     tokens: tokens, window: window, threshold: threshold, ratio: ratio, level: level,
     lastUsage: lastNarrationUsage(story),
-    layers: layerBreakdown(messages, trace),
+    layers: layerBreakdown(messages, trace, schemaTokens),
     history: { sent: sent, total: all.length },
   };
 }
@@ -96,8 +100,10 @@ const LAYER_LABEL: { [k: string]: string } = {
 /* 分层明细：对每层区间做 estimateTokensOf 的前缀差分（C(to) − C(from)）。
  * 相邻层首尾相接时逐层相加会 telescope 回 C(messages.length)，也就是整体 tokens——
  * 「各层之和 == 整体估算」是构造出来的，不靠四舍五入凑数；估算仍只有 estimateTokensOf 一套。
+ * 工具 schema 不在 messages 里，单独加到 tools 那一层（没有那段文字块时补一条）：
+ * 这样「各层之和 == 整体估算」在带工具时仍然成立，图例里工具那一格才是工具的全部成本。
  * trace 缺失或有缺口时返回空数组：宁可没有明细，也不展示对不上的数。 */
-function layerBreakdown(messages: any[], trace: any[]): CtxLayer[] {
+function layerBreakdown(messages: any[], trace: any[], schemaTokens?: number): CtxLayer[] {
   if (!Array.isArray(trace) || !trace.length) return [];
   let cursor = 0;
   for (const t of trace) {
@@ -112,6 +118,12 @@ function layerBreakdown(messages: any[], trace: any[]): CtxLayer[] {
     const n = cum - prev;
     prev = cum;
     if (n > 0) out.push({ key: t.layer, label: LAYER_LABEL[t.layer] || t.layer, tokens: n });
+  }
+  const extra = +schemaTokens || 0;
+  if (extra > 0) {
+    const i = out.findIndex(l => l.key === 'tools');
+    if (i >= 0) out[i] = { key: 'tools', label: out[i].label, tokens: out[i].tokens + extra };
+    else out.push({ key: 'tools', label: LAYER_LABEL.tools, tokens: extra });
   }
   return out;
 }
